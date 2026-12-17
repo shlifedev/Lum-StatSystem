@@ -29,7 +29,7 @@ Operations run in table order from top to bottom. `Percent`, `Multiply`, and `Di
 
 ## Modifiers and previews
 
-A `(Source, Stat, Op)` tuple identifies one modifier slot. Reapplying a single unchanged modifier returns `false`. An amount of 0 removes the modifier for `Flat`, `Percent`, `Multiply`, and `Diminishing`, while 0 remains an active value for `Override`, `Min`, and `Max`. Negative amounts are rejected for `Diminishing`. `GetModifier` returns `null` when a modifier is not registered.
+A `(Source, Stat, Op)` tuple identifies one modifier slot. Reapplying a single unchanged modifier returns `false`. An amount of 0 removes the modifier for `Flat`, `Percent`, `Multiply`, and `Diminishing`, while 0 remains an active value for `Override`, `Min`, and `Max`. Negative amounts are rejected for `Diminishing`. `GetModifierAmount` returns `null` when a modifier is not registered.
 
 `ApplyModifiers(changes, removeSource)` validates every entry first, removes all modifiers matching `removeSource`, and applies `changes` in one pass. Pass `ReadOnlySpan<StatModifier>.Empty` as the first argument to only remove a source. `CreatePreview(changes, removeSource)` copies base values and modifiers into an independent `StatCollection` and evaluates the same rules without touching the original.
 

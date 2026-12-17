@@ -29,7 +29,7 @@
 
 ## 수정자와 미리보기
 
-같은 출처·스탯·연산은 하나의 수정자다. 같은 값을 다시 설정하면 그대로 유지한다. `Flat`, `Percent`, `Multiply`, `Diminishing`의 0은 해당 수정자를 제거한다. `Override`, `Min`, `Max`의 0은 유효한 값이다. `Diminishing`에 음수는 허용하지 않는다. `GetModifier`는 미등록일 때 `null`을 반환한다.
+같은 출처·스탯·연산은 하나의 수정자다. 같은 값을 다시 설정하면 그대로 유지한다. `Flat`, `Percent`, `Multiply`, `Diminishing`의 0은 해당 수정자를 제거한다. `Override`, `Min`, `Max`의 0은 유효한 값이다. `Diminishing`에 음수는 허용하지 않는다. `GetModifierAmount`는 미등록일 때 `null`을 반환한다.
 
 `ApplyModifiers(changes, removeSource)`는 전체 입력을 검증한 뒤 지정한 출처를 먼저 제거하고 변경을 한 번에 적용한다. 제거만 하려면 첫 인자로 `ReadOnlySpan<StatModifier>.Empty`를 전달한다. `CreatePreview(changes, removeSource)`는 기본값과 수정자 목록을 독립적으로 복사하고 같은 규칙으로 계산한다. 원본에는 영향을 주지 않는다.
 

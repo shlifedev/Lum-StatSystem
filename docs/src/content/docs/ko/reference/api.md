@@ -32,7 +32,7 @@ description: Lumera.Stats의 주요 공개 타입과 멤버, 호출 비용, 예�
 | `Get(key)` → `int` | 스탯의 최종값을 돌려줍니다. |
 | `GetBase(key)`, `SetBase(key, value)` | 스탯의 기본값을 읽거나 바꿉니다. |
 | `ApplyModifiers(modifiers, removeSource = null)` → `bool` | 지정한 출처를 뺀 뒤 수정자를 적용합니다. 바뀐 내용이 있으면 `true`가 나옵니다. |
-| `GetModifier(source, key, op)` → `int?` | 슬롯 하나의 수치를 돌려줍니다. 비어 있으면 `null`입니다. |
+| `GetModifierAmount(source, key, op)` → `int?` | 슬롯 하나의 수치를 돌려줍니다. 비어 있으면 `null`입니다. |
 | `Modifiers` | 지금 적용 중인 모든 수정자를 열거합니다. |
 | `CreatePreview(modifiers, removeSource = null)` | 변경 내용을 적용한 독립 복사본을 만듭니다. |
 | `GetBreakdown(key)` → `StatBreakdown` | 스탯 하나의 단계별 값과 기여 항목을 돌려줍니다. |

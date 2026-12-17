@@ -76,7 +76,7 @@ if (hero.ApplyModifiers(buff))
 
 ```csharp
 // 19, or null when the slot is empty
-int? bonus = hero.GetModifier("weapon", atk, EStatOperation.Flat);
+int? bonus = hero.GetModifierAmount("weapon", atk, EStatOperation.Flat);
 
 // Every active modifier
 foreach (StatModifier modifier in hero.Modifiers)

@@ -32,7 +32,7 @@ Create one per character, item, or unit.
 | `Get(key)` → `int` | Returns the final value. |
 | `GetBase(key)`, `SetBase(key, value)` | Gets or sets the base value. |
 | `ApplyModifiers(modifiers, removeSource = null)` → `bool` | Removes `removeSource`, then applies modifiers. Returns `true` if anything changed. |
-| `GetModifier(source, key, op)` → `int?` | Returns the amount in one slot, or `null` if empty. |
+| `GetModifierAmount(source, key, op)` → `int?` | Returns the amount in one slot, or `null` if empty. |
 | `Modifiers` | Enumerates every active modifier. |
 | `CreatePreview(modifiers, removeSource = null)` | Returns an independent copy with the changes applied. |
 | `GetBreakdown(key)` → `StatBreakdown` | Returns the calculation stages and contributions for one stat. |

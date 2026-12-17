@@ -56,14 +56,14 @@ internal sealed class StatGraphNode : VisualElement
         head.Add(title);
         StatGraphText text = StatGraphText.Current;
         tooltip = $"{def.Name} ({id})";
-        if (session.GetDistance(id) is int steps)
+        if (session.FocusId == id)
         {
-            string relation = steps switch
-            {
-                0 => text.BadgeFocus,
-                1 => text.BadgeDirect,
-                _ => string.Format(text.BadgeStepsFormat, steps)
-            };
+            head.AddToClassList("focus-head");
+            head.Add(Text(text.BadgeFocus, "focus-badge"));
+        }
+        else if (session.GetDistance(id) is int steps)
+        {
+            string relation = steps == 1 ? text.BadgeDirect : string.Format(text.BadgeStepsFormat, steps);
             head.Add(Text(relation, "distance"));
         }
         if (session.IsTemporary(id))

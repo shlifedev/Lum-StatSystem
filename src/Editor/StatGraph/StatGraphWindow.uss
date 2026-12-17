@@ -64,6 +64,7 @@
 .graph .entry { height: 26px; -unity-text-align: middle-left; padding: 0 10px; border-radius: 0; }
 .graph #overview { flex-shrink: 0; height: 28px; -unity-font-style: bold; }
 .graph .entry.selected { background-color: var(--unity-colors-toolbar_button-background-checked); color: white; }
+.graph #stats .entry.selected { background-color: #dedede; color: #181818; -unity-font-style: bold; }
 .graph #details, .graph #status { color: var(--muted); border-top-width: 1px; border-top-color: var(--line); margin: 0; flex-shrink: 0; }
 .graph #details { padding: 9px; white-space: normal; }
 .graph #status { padding: 4px 9px; background-color: var(--unity-colors-toolbar-background); font-size: 11px; white-space: normal; }
@@ -79,6 +80,21 @@
 .graph .name { font-size: 15px; -unity-font-style: bold; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .graph .head .id { color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .graph .head .badge { color: #d6b6ff; font-size: 11px; }
+.graph .head .spacer { min-width: 0; }
+.graph .head.focus-head { background-color: #dedede; }
+.graph .focus-head .name { color: #181818; }
+.graph .focus-head .id { color: #484848; }
+.graph .focus-head .badge { color: #484848; }
+.graph .focus-head .focus-badge {
+    flex-shrink: 0;
+    margin: 0 4px;
+    padding: 2px 6px;
+    border-radius: 2px;
+    background-color: #303030;
+    color: white;
+    font-size: 11px;
+    -unity-font-style: bold;
+}
 .graph .field { height: 30px; padding: 0 13px; }
 .graph .numbers { height: 39px; padding: 0 10px; border-top-width: 1px; border-top-color: var(--unity-colors-default-border); }
 .graph .numbers IntegerField { flex-grow: 1; min-width: 0; margin: 0 4px; }

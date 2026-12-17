@@ -115,7 +115,7 @@ public sealed class StatCollection
     /// <summary>
     /// Returns the amount for the given source and operation, or null if the modifier is absent. Zero is a valid amount.
     /// </summary>
-    public int? GetModifier(string source, StatKey stat, EStatOperation op)
+    public int? GetModifierAmount(string source, StatKey stat, EStatOperation op)
     {
         List<StatModifier>? list = _modifiers[GetIndex(stat)];
         if (list != null)

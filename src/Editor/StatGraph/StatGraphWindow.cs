@@ -337,7 +337,6 @@ public sealed class StatGraphWindow : EditorWindow
         ScrollView list = _root.Q<ScrollView>("stats");
         _root.Q("overview").EnableInClassList("selected", _session.FocusId == null);
         list.Clear();
-        Button? selected = null;
         string query = _search.value.Trim();
         IEnumerable<StatDef> defs = _session.Registry.OrderedKeys.Select(_session.Registry.GetDef)
             .Where(d => d.Name.Contains(query, StringComparison.OrdinalIgnoreCase) || d.Id.Contains(query, StringComparison.OrdinalIgnoreCase));
@@ -359,7 +358,7 @@ public sealed class StatGraphWindow : EditorWindow
                 if (_session.FocusId == def.Id)
                 {
                     row.AddToClassList("selected");
-                    selected = row;
+                    row.RegisterCallbackOnce<GeometryChangedEvent>(_ => list.ScrollTo(row));
                 }
                 list.Add(row);
             }
@@ -369,16 +368,6 @@ public sealed class StatGraphWindow : EditorWindow
             list.Add(new Label(text.NoMatchingStats));
         }
         SelectStat(_selected);
-        if (selected != null)
-        {
-            list.schedule.Execute(() =>
-            {
-                if (selected.panel != null)
-                {
-                    list.ScrollTo(selected);
-                }
-            });
-        }
     }
 
     internal void SelectStat(string id)

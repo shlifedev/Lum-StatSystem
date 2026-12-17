@@ -29,6 +29,7 @@ internal sealed class StatGraphCanvas : VisualElement
     private readonly Dictionary<string, StatGraphNode> _nodes = new();
     private readonly List<Wire> _wires = new();
     private StatGraphSession _session = null!;
+    private StatGraphNode? _selected;
     private StatGraphNode? _moving;
     private StatGraphNode? _source;
     private StatGraphNode? _destination;
@@ -163,10 +164,10 @@ internal sealed class StatGraphCanvas : VisualElement
 
     internal void Select(string id)
     {
-        foreach (StatGraphNode node in _nodes.Values)
-        {
-            node.EnableInClassList("selected", node.Id == id);
-        }
+        _selected?.RemoveFromClassList("selected");
+        _selected = _nodes[id];
+        _selected.AddToClassList("selected");
+        MarkDirtyRepaint();
     }
 
     private void Menu(ContextualMenuPopulateEvent evt)
@@ -519,6 +520,22 @@ internal sealed class StatGraphCanvas : VisualElement
             pen.LineTo(new Vector2(contentRect.width, y));
         }
         pen.Stroke();
+        // Keep the selection visible at low zoom without changing node or port geometry.
+        if (_selected != null)
+        {
+            Vector2 topLeft = _pan + _selected.Point * _scale;
+            Vector2 bottomRight = topLeft + new Vector2(_selected.Width, _selected.Height) * _scale;
+            pen.strokeColor = new Color32(235, 235, 235, 255);
+            pen.lineWidth = 3;
+            pen.lineJoin = LineJoin.Round;
+            pen.BeginPath();
+            pen.MoveTo(topLeft);
+            pen.LineTo(new Vector2(bottomRight.x, topLeft.y));
+            pen.LineTo(bottomRight);
+            pen.LineTo(new Vector2(topLeft.x, bottomRight.y));
+            pen.ClosePath();
+            pen.Stroke();
+        }
         pen.lineWidth = 2;
         foreach (Wire wire in _wires)
         {

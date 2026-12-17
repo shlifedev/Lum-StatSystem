@@ -76,7 +76,7 @@ if (hero.ApplyModifiers(buff))
 
 ```csharp
 // 19 (슬롯이 비어 있으면 null)
-int? bonus = hero.GetModifier("weapon", atk, EStatOperation.Flat);
+int? bonus = hero.GetModifierAmount("weapon", atk, EStatOperation.Flat);
 
 // 현재 적용 중인 모든 수정자
 foreach (StatModifier modifier in hero.Modifiers)
