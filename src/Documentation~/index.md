@@ -6,13 +6,15 @@
 
 Register each `StatDef` with `StatRegistry.Register`, then pass the returned `StatKey` handles to `AddScaling`. Both `Id` and `Name` are required and cannot be whitespace. `Category` can be any non-null string (empty by default), and Lumera StatSystem imposes no mandatory stats or fixed categories. `DefaultValue` and `MinValue` default to 0, while `MaxValue` defaults to `null` (unbounded up to `int.MaxValue`). Set a negative `MinValue` if a stat should allow negative results.
 
-`Freeze()` topologically sorts dependencies, groups scaling rules per target, and stores the display order (`Order`, then ordinal `Id`). If a cycle exists, `Freeze()` throws `InvalidDataException` containing the cycle path. Once frozen, `Register` and `AddScaling` throw `InvalidOperationException`. Each `StatKey` is valid only inside the registry that created it. Persist `StatDef.Id` in save data and resolve keys later with `GetKey` or `TryGetKey`.
+`Freeze()` topologically sorts dependencies, groups scaling rules per target, and stores the display order (`Order`, then ordinal `Id`). If a cycle exists, `Freeze()` throws `InvalidDataException` containing the cycle path. Once frozen, `Register`, `AddScaling`, and `AddFormula` throw `InvalidOperationException`. Each `StatKey` is valid only inside the registry that created it. Persist `StatDef.Id` in save data and resolve keys later with `GetKey` or `TryGetKey`.
 
 `StatCollection` takes a frozen `StatRegistry` and starts every stat at its `DefaultValue`. The first read evaluates every stat. After `SetBase` or `ApplyModifiers`, the next read scans the same topological order and evaluates only marked stats. A stat marks its direct targets only when its final value changes. When inputs have not changed, `Get` returns the cached value directly. `GetBreakdown` refreshes the cache if needed, then re-evaluates the requested stat to capture its inputs and intermediate values in a `StatBreakdown` snapshot. You can also format a breakdown string with `StatText.FormatBreakdown(detail, " · ")`.
 
 `StatText.FormatAmount` and `StatText.FormatBreakdown` use English labels by default. Pass a `StatTextLabels` value as the third argument to customize labels for your game. Stat and category names still come from your data.
 
 ## Scaling and operations
+
+To combine final stat values, call `registry.AddFormula(shots, (ammo, limit), static (count, cap) => Math.Min(count, cap))` before `Freeze()`. The lambda receives the values in tuple order, including zeros. Each target can have one formula, which contributes at the `Flat` stage.
 
 Each scaling rule divides the source stat's final value by the positive integer `Per` using integer division, then multiplies the quotient by `Amount`. A quotient of 0 is skipped. `Diminishing` also skips negative quotients. Multiple scaling rules between the same pair of stats are all included.
 
@@ -39,7 +41,7 @@ The built-in graph is off by default. If you build your own editor, reference on
 
 1. In **Project Settings > Player > Other Settings > Scripting Define Symbols**, add `LUMERA_STATS_EDITOR` for the active target and apply the change.
 2. After Unity recompiles, open **Tools > Lumera > Stat Graph** and select **Sample · Power System** in the top-left dropdown.
-3. Select **Sandbox**. Change **Cells** from 4 to 5 and press Enter. **Power** rises from 108 to 120 and **Range** from 72 to 80.
+3. Select **Simulation**. Change **Cells** from 4 to 5 and press Enter. **Power** rises from 108 to 120 and **Range** from 72 to 80.
 
 For a project source, create a dedicated Editor-only assembly. Reference `Lumera.Stats` and `Lumera.Stats.Editor` and add `LUMERA_STATS_EDITOR` to its **Define Constraints**. Removing the symbol then excludes both the graph and the source. Keep unrelated editor tools in a separate assembly.
 
@@ -68,9 +70,9 @@ public sealed class FlightStatsSource : IStatGraphSource
 ```
 
 - `Registry` must be frozen and contain at least one stat. Optional `BaseValues` sets starting simulation values by stat ID, and optional `CategoryNames` maps category keys to display labels.
-- Selecting a stat in the sidebar shows its direct links. Use **Inputs** and **Outputs** to trace indirect links.
-- Click **→ Horizontal** or **↓ Vertical** to switch layouts. The button shows the current direction.
-- Click a source link in either mode to edit **Per**, **Amount**, or **Operation**. From **Original**, **Apply in Sandbox** opens the edited copy. To restore just that rule, click **Use Original** and apply.
-- In **Example**, try a source value and a target base value to see the formula for this link alone. **Apply in Sandbox** applies the rule and leaves the graph’s input values unchanged.
-- In **Sandbox**, right-click empty canvas space to create a temporary stat or place a hidden node. Drag a node's `+` port onto another node to create a temporary link. Click its label to edit it or right-click to delete it.
-- Original sources stay read-only. Temporary edits apply only if a separate candidate registry validates and freezes cleanly. Switching between **Original** and **Sandbox** keeps temporary edits. Switching sources, clicking **Reload** or **Reset**, closing the window, or reloading scripts discards them.
+- Select a stat in the sidebar. **Original** shows its direct links. **Simulation** also expands the input chain so you can edit source values and watch the result change. Click the highlighted **Inputs** button to return to direct links. **Outputs** traces downstream stats.
+- Use the arrow icon to switch between horizontal and vertical layouts. **ID** switches formula labels between display names and stat IDs.
+- Click a source link in either mode to edit **Per**, **Amount**, or **Operation**. From **Original**, **Apply in Simulation** opens the edited copy. To restore just that rule, click **Use Original** and apply.
+- In **Example**, try a source value and a target base value to see the formula for this link alone. **Apply in Simulation** applies the rule and leaves the graph’s input values unchanged.
+- In **Simulation**, right-click empty canvas space to create a temporary stat or place a hidden node. Drag a node's `+` port onto another node to create a temporary link. Click its label to edit it or right-click to delete it.
+- Original sources stay read-only. Temporary edits apply only if a separate candidate registry validates and freezes cleanly. Switching between **Original** and **Simulation** keeps temporary edits. Switching sources, clicking **Reload** or **Reset**, closing the window, or reloading scripts discards them.

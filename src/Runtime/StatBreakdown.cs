@@ -28,6 +28,7 @@ public sealed class StatBreakdown
 
     internal StatRegistry Registry { get; }
     public int BaseValue { get; }
+    public int? FormulaValue { get; internal set; }
     public IReadOnlyList<StatContribution> Contributions => _contributions;
     public Int128 AfterFlat { get; internal set; }
     public Int128 AfterPercent { get; internal set; }

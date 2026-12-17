@@ -13,6 +13,7 @@ internal sealed class StatGraphSession
 {
     internal enum EScope
     {
+        Default,
         Direct,
         Incoming,
         Outgoing
@@ -62,10 +63,12 @@ internal sealed class StatGraphSession
     private readonly Dictionary<string, Placement> _simulationLayout = new();
     private readonly Dictionary<string, Placement> _focusLayout = new();
 
-    private readonly Dictionary<string, int> _distances = new();
+    private Dictionary<string, int> _distances = new();
 
     internal bool IsVertical { get; set; }
+    internal bool ShouldUseStatIds { get; set; }
     internal EScope Scope { get; private set; }
+    internal bool HasExpandedInputs => Scope == EScope.Default && _distances.Count > 0;
     internal bool IsSimulating { get; private set; }
     internal bool HasEdits { get; private set; }
     internal string? FocusId { get; private set; }
@@ -85,7 +88,7 @@ internal sealed class StatGraphSession
 
         _simulation = _original;
         Preview = CreateSample();
-        foreach (StatScalingRule rule in _original.Scalings)
+        foreach (var rule in _original.Dependencies)
         {
             _layout.TryAdd(Id(rule.Source), new Placement());
             _layout.TryAdd(Id(rule.Target), new Placement());
@@ -102,7 +105,7 @@ internal sealed class StatGraphSession
     internal StatScalingRule? GetOriginalRule(int index) =>
         index < _original.Scalings.Count ? _original.Scalings[index] : null;
 
-    internal StatScalingRule GetSandboxRule(int index) => _simulation.Scalings[index];
+    internal StatScalingRule GetSimulationRule(int index) => _simulation.Scalings[index];
 
     internal string CategoryName(string id) =>
         _data.CategoryNames?.GetValueOrDefault(id) ?? (id.Length == 0 ? StatGraphText.Current.Uncategorized : id);
@@ -115,7 +118,7 @@ internal sealed class StatGraphSession
     internal Dictionary<string, int> GetDistances(string id, EScope scope)
     {
         bool incoming = scope == EScope.Incoming;
-        ILookup<StatKey, StatKey> edges = Registry.Scalings.ToLookup(
+        ILookup<StatKey, StatKey> edges = Registry.Dependencies.ToLookup(
             rule => incoming ? rule.Target : rule.Source,
             rule => incoming ? rule.Source : rule.Target);
         var distances = new Dictionary<string, int> { [id] = 0 };
@@ -135,15 +138,18 @@ internal sealed class StatGraphSession
         return distances;
     }
 
+    internal bool IsTracing(string id, EScope scope) =>
+        FocusId == id && (Scope == scope || scope == EScope.Incoming && HasExpandedInputs);
+
     internal int? GetDistance(string id) => _distances.TryGetValue(id, out int steps) ? steps : null;
 
     // Focus leaves the overview layout intact. Hidden stats still contribute to calculations.
-    internal void SetFocus(string? id, EScope scope = EScope.Direct)
+    internal void SetFocus(string? id, EScope scope = EScope.Default)
     {
         _focusLayout.Clear();
         _distances.Clear();
         FocusId = null;
-        Scope = EScope.Direct;
+        Scope = EScope.Default;
         if (id == null || !Registry.TryGetKey(id, out StatKey center))
         {
             return;
@@ -151,22 +157,36 @@ internal sealed class StatGraphSession
 
         FocusId = id;
         Scope = scope;
-        if (scope != EScope.Direct)
+        if (scope is EScope.Incoming or EScope.Outgoing)
         {
-            foreach ((string key, int steps) in GetDistances(id, scope))
+            _distances = GetDistances(id, scope);
+            foreach (string key in _distances.Keys)
             {
-                _distances.Add(key, steps);
                 _focusLayout.Add(key, new Placement());
             }
             return;
         }
 
         _focusLayout.Add(id, new Placement());
-        foreach (StatScalingRule rule in Registry.Scalings)
+        foreach ((StatKey source, StatKey target) in Registry.Dependencies)
         {
-            if (rule.Target == center || rule.Source == center)
+            if (target == center || source == center)
             {
-                _focusLayout.TryAdd(Id(rule.Source == center ? rule.Target : rule.Source), new Placement());
+                _focusLayout.TryAdd(Id(source == center ? target : source), new Placement());
+            }
+        }
+
+        // In Simulation, keep the immediate outputs and trace only the focus stat's upstream inputs.
+        if (IsSimulating && scope == EScope.Default)
+        {
+            Dictionary<string, int> inputs = GetDistances(id, EScope.Incoming);
+            if (inputs.Values.Any(static steps => steps > 1))
+            {
+                _distances = inputs;
+                foreach (string key in inputs.Keys)
+                {
+                    _focusLayout.TryAdd(key, new Placement());
+                }
             }
         }
     }
@@ -225,7 +245,7 @@ internal sealed class StatGraphSession
         _inputs.Remove(id);
         _simulationLayout.Remove(id);
         _focusLayout.Remove(id);
-        if (FocusId == id || Scope != EScope.Direct)
+        if (FocusId == id || Scope is EScope.Incoming or EScope.Outgoing || HasExpandedInputs)
         {
             SetFocus(FocusId, Scope);
         }
@@ -270,7 +290,7 @@ internal sealed class StatGraphSession
             _simulationLayout.TryAdd(added.Source, new Placement());
             _simulationLayout.TryAdd(added.Target, new Placement());
         }
-        if (Scope != EScope.Direct && (removed != null || index < 0))
+        if (FocusId != null && Scope != EScope.Direct && (removed != null || index < 0))
         {
             SetFocus(FocusId, Scope);
         }
@@ -278,7 +298,7 @@ internal sealed class StatGraphSession
         {
             StatKey source = Registry.GetKey(old.Source);
             StatKey target = Registry.GetKey(old.Target);
-            if (!Registry.Scalings.Any(rule => rule.Source == source && rule.Target == target))
+            if (!Registry.Dependencies.Any(rule => rule.Source == source && rule.Target == target))
             {
                 _focusLayout.Remove(old.Source == FocusId ? old.Target : old.Source);
             }
@@ -313,6 +333,22 @@ internal sealed class StatGraphSession
         return CreatePreview(_original);
     }
 
+    // Sweep isolated collections so sampling never writes to the live preview.
+    internal int[] Sample(string source, string target, int start, int count, bool original)
+    {
+        StatRegistry registry = original ? _original : Registry;
+        StatCollection values = CreatePreview(registry);
+        StatKey input = registry.GetKey(source);
+        StatKey output = registry.GetKey(target);
+        int[] series = new int[count];
+        for (int i = 0; i < count; i++)
+        {
+            values.SetBase(input, start + i);
+            series[i] = values.Get(output);
+        }
+        return series;
+    }
+
     private StatCollection CreatePreview(StatRegistry registry)
     {
         var preview = new StatCollection(registry);
@@ -339,6 +375,12 @@ internal sealed class StatGraphSession
         foreach (StatDef def in definitions)
         {
             candidate.Register(def);
+        }
+
+        foreach (StatFormula formula in _original.Formulas)
+        {
+            StatKey[] inputs = formula.Inputs.Select(key => candidate.GetKeyAt(key.Index)).ToArray();
+            candidate.AddFormula(candidate.GetKeyAt(formula.Target.Index), inputs, formula.Evaluate, formula.Name);
         }
 
         foreach (Link link in links)

@@ -13,15 +13,17 @@ namespace Lumera.Stats.Editor;
 /// </summary>
 internal sealed class StatGraphCanvas : VisualElement
 {
-    private sealed class Wire(StatGraphNode from, StatGraphNode to, int row, Button label, int index, bool temporary)
+    private sealed class Wire(StatGraphNode from, StatGraphNode to, int row, TextElement label, int index, bool temporary)
     {
         internal readonly StatGraphNode From = from;
         internal readonly StatGraphNode To = to;
         internal readonly int Row = row;
-        internal readonly Button Label = label;
+        internal readonly TextElement Label = label;
         internal readonly int Index = index;
         internal readonly bool IsTemporary = temporary;
         internal Vector2 Middle;
+        internal readonly Vector2[] Points = new Vector2[6];
+        internal int PointCount;
     }
 
     private readonly StatGraphWindow _window;
@@ -29,6 +31,7 @@ internal sealed class StatGraphCanvas : VisualElement
     private readonly Dictionary<string, StatGraphNode> _nodes = new();
     private readonly List<Wire> _wires = new();
     private StatGraphSession _session = null!;
+    private StatGroupMap? _groups;
     private StatGraphNode? _selected;
     private StatGraphNode? _moving;
     private StatGraphNode? _source;
@@ -79,13 +82,22 @@ internal sealed class StatGraphCanvas : VisualElement
         });
     }
 
-    internal void Rebuild(StatGraphSession session, bool fit)
+    internal void Rebuild(StatGraphSession session, bool fit, StatGroupMap? groups)
     {
         Cancel();
         _session = session;
         _plane.Clear();
         _nodes.Clear();
         _wires.Clear();
+        _selected = null;
+        _groups = groups;
+        if (groups != null)
+        {
+            groups.Build(session);
+            _plane.Add(groups);
+            Fit();
+            return;
+        }
         foreach (string id in session.Positions.Keys)
         {
             var node = new StatGraphNode(session, id, ChangeValue);
@@ -94,29 +106,46 @@ internal sealed class StatGraphCanvas : VisualElement
             _plane.Add(node);
         }
         var rows = new Dictionary<string, int>();
-        for (int i = 0; i < session.Registry.Scalings.Count; i++)
+        int edgeIndex = 0;
+        foreach ((StatKey input, StatKey output) in session.Registry.Dependencies)
         {
-            StatScalingRule rule = session.Registry.Scalings[i];
-            string source = session.Id(rule.Source);
-            string target = session.Id(rule.Target);
+            int index = edgeIndex++;
+            string source = session.Id(input);
+            string target = session.Id(output);
             int row = rows.GetValueOrDefault(target);
             rows[target] = row + 1;
             if (!_nodes.TryGetValue(source, out StatGraphNode? from) || !_nodes.TryGetValue(target, out StatGraphNode? to))
             {
                 continue;
             }
-            int index = i;
-            bool temporary = session.GetOriginalRule(i) == null;
-            StatGraphText text = StatGraphText.Current;
-            string ruleText = RuleText(rule);
-            var label = new Button(() => _window.EditLink(source, target, index))
+
+            string caption = $"{session.Definition(source).Name} → {session.Definition(target).Name}";
+            TextElement label;
+            bool temporary = false;
+            if (index < session.Registry.Scalings.Count)
             {
-                name = $"rule-{i}",
-                text = ruleText,
-                tooltip = $"{session.Definition(source).Name} → {session.Definition(target).Name}\n" +
-                    $"{text.OperationName(rule.Op)} · {ruleText}\n" +
-                    (temporary ? text.WireEditDeleteTooltip : text.WireEditSandboxTooltip)
-            };
+                StatScalingRule rule = session.Registry.Scalings[index];
+                temporary = session.GetOriginalRule(index) == null;
+                StatGraphText text = StatGraphText.Current;
+                string ruleText = RuleText(rule);
+                label = new Button(() => _window.EditLink(source, target, index))
+                {
+                    name = $"rule-{index}",
+                    text = ruleText,
+                    tooltip = $"{caption}\n{text.OperationName(rule.Op)} · {ruleText}\n" +
+                        (temporary ? text.WireEditDeleteTooltip : text.WireEditSimulationTooltip)
+                };
+            }
+            else
+            {
+                StatFormula formula = to.Calculation!;
+                label = new Label($"ƒ  {formula.Name}")
+                {
+                    enableRichText = false,
+                    tooltip = $"{caption}\n{formula.Name} · {StatGraphText.Current.OriginalButton}"
+                };
+                label.AddToClassList("formula-input");
+            }
             label.AddToClassList("wire");
             label.style.color = from.Tint;
             label.style.borderTopColor = label.style.borderBottomColor = from.Tint;
@@ -172,7 +201,7 @@ internal sealed class StatGraphCanvas : VisualElement
 
     private void Menu(ContextualMenuPopulateEvent evt)
     {
-        if (_session == null || !_session.IsSimulating)
+        if (_groups != null || _session == null || !_session.IsSimulating)
         {
             return;
         }
@@ -186,6 +215,10 @@ internal sealed class StatGraphCanvas : VisualElement
         if (wire != null)
         {
             evt.StopPropagation();
+            if (wire.Index >= _session.Registry.Scalings.Count)
+            {
+                return;
+            }
             evt.menu.AppendAction(text.MenuEditLink, _ => _window.EditLink(wire.From.Id, wire.To.Id, wire.Index));
             if (wire.IsTemporary)
             {
@@ -230,31 +263,22 @@ internal sealed class StatGraphCanvas : VisualElement
         }
     }
 
-    // Drawing and hit detection share screen coordinates so the click tolerance stays constant at any zoom.
-    private (Vector2 Start, Vector2 Mid, Vector2 End, Vector2 Handle) Curve(Wire wire)
-    {
-        Vector2 start = _pan + wire.From.Output * _scale;
-        Vector2 end = _pan + wire.To.Input(wire.Row) * _scale;
-        Vector2 mid = _pan + wire.Middle * _scale;
-        float span = Mathf.Abs(Vector2.Dot(end - start, Direction));
-        Vector2 handle = Direction * Mathf.Clamp(span * 0.25f, 12, 100);
-        return (start, mid, end, handle);
-    }
-
+    // Use the same segments for rendering and picking, with a six-point hit radius at any zoom.
     private Wire? HitWire(Vector2 local)
     {
         Wire? nearest = null;
-        float best = 6f;
+        float best = 6f / _scale;
+        Vector2 point = ToGraph(local);
         foreach (Wire wire in _wires)
         {
-            (Vector2 start, Vector2 mid, Vector2 end, Vector2 handle) = Curve(wire);
-            float distance = Mathf.Min(
-                HandleUtility.DistancePointBezier(local, start, mid, start + handle, mid - handle),
-                HandleUtility.DistancePointBezier(local, mid, end, mid + handle, end - handle));
-            if (distance <= best)
+            for (int i = 1; i < wire.PointCount; i++)
             {
-                best = distance;
-                nearest = wire;
+                float distance = HandleUtility.DistancePointToLineSegment(point, wire.Points[i - 1], wire.Points[i]);
+                if (distance <= best)
+                {
+                    best = distance;
+                    nearest = wire;
+                }
             }
         }
         return nearest;
@@ -290,7 +314,10 @@ internal sealed class StatGraphCanvas : VisualElement
         }
         else if (HitWire(local) is Wire wire)
         {
-            _window.EditLink(wire.From.Id, wire.To.Id, wire.Index);
+            if (wire.Index < _session.Registry.Scalings.Count)
+            {
+                _window.EditLink(wire.From.Id, wire.To.Id, wire.Index);
+            }
             evt.StopPropagation();
             return;
         }
@@ -418,48 +445,136 @@ internal sealed class StatGraphCanvas : VisualElement
 
     private void PositionWires()
     {
-        var used = new List<Vector2>();
+        var labels = new List<Vector2>(_wires.Count);
+        var bends = new List<(float Along, float Low, float High)>();
+        var blocked = new List<(float Low, float High)>();
         bool vertical = _session.IsVertical;
-        Vector2 cross = vertical ? Vector2.right : Vector2.up;
+        Vector2 along = Direction;
+        Vector2 across = vertical ? Vector2.right : Vector2.up;
+        float halfLabel = vertical ? 13 : 47;
+        float clearance = vertical ? 53 : 21;
         foreach (Wire wire in _wires)
         {
             Vector2 start = wire.From.Output;
             Vector2 end = wire.To.Input(wire.Row);
-            Vector2 mid = (start + end) / 2;
-            float side = Vector2.Dot(mid, cross);
-            float clearance = vertical ? 72 : 49;
-            foreach (StatGraphNode node in _nodes.Values)
+            float first = Vector2.Dot(start, along);
+            float last = Vector2.Dot(end, along);
+            float from = Vector2.Dot(start, across);
+            float to = Vector2.Dot(end, across);
+
+            // Prefer the target row for horizontal links and the source column for vertical links.
+            // The badge sits on a straight run with room for the port and arrowhead.
+            wire.PointCount = 0;
+            wire.Points[wire.PointCount++] = start;
+            if (!TryElbow(vertical) && !TryElbow(!vertical))
             {
-                if (node == wire.From || node == wire.To)
+                RouteAround();
+            }
+            wire.Points[wire.PointCount++] = end;
+            labels.Add(wire.Middle);
+            wire.Label.style.left = wire.Middle.x - 47;
+            wire.Label.style.top = wire.Middle.y - 12;
+
+            bool TryElbow(bool labelAtSource)
+            {
+                float labelAlong = labelAtSource ? first + halfLabel + 20 : last - halfLabel - 22;
+                Vector2 label = along * labelAlong + across * (labelAtSource ? from : to);
+                float low = labelAtSource ? labelAlong + halfLabel + 6 : first + 18;
+                float high = labelAtSource ? last - 18 : labelAlong - halfLabel - 6;
+                if (high < low || OverlapsLabel(label))
                 {
-                    continue;
+                    return false;
                 }
-                if (Start(node) > Vector2.Dot(start, Direction) && Start(node) + Length(node) < Vector2.Dot(end, Direction))
+
+                float near = Mathf.Min(from, to);
+                float far = Mathf.Max(from, to);
+                float bend = (low + high) / 2;
+                for (int i = 0; i <= (high - low) / 8; i++)
                 {
-                    side = Mathf.Min(side, Side(node) - clearance);
+                    float candidate = (low + high) / 2 + AlternatingOffset(i) * 8;
+                    if (candidate >= low && candidate <= high &&
+                        !bends.Any(b => Mathf.Abs(candidate - b.Along) < 7 && near < b.High && far > b.Low))
+                    {
+                        bend = candidate;
+                        break;
+                    }
+                }
+
+                foreach (StatGraphNode node in _nodes.Values)
+                {
+                    if (node == wire.From || node == wire.To)
+                    {
+                        continue;
+                    }
+                    float left = Start(node) - 8;
+                    float right = Start(node) + Length(node) + 8;
+                    if (left >= last || right <= first)
+                    {
+                        continue;
+                    }
+                    float top = Side(node) - clearance;
+                    float bottom = Side(node) + Breadth(node) + clearance;
+                    if (left < bend && right > bend ? near < bottom && far > top :
+                        left >= bend ? to > top && to < bottom : from > top && from < bottom)
+                    {
+                        return false;
+                    }
+                }
+
+                if (from != to)
+                {
+                    wire.Points[wire.PointCount++] = along * bend + across * from;
+                    wire.Points[wire.PointCount++] = along * bend + across * to;
+                    bends.Add((bend, near, far));
+                }
+                wire.Middle = label;
+                return true;
+            }
+
+            void RouteAround()
+            {
+                // Long links and backwards drags need a clear lane outside intervening nodes.
+                blocked.Clear();
+                float exit = first + 22;
+                float entry = last - 22;
+                foreach (StatGraphNode node in _nodes.Values)
+                {
+                    if (Start(node) <= Mathf.Max(exit, entry) + halfLabel &&
+                        Start(node) + Length(node) >= Mathf.Min(exit, entry) - halfLabel)
+                    {
+                        blocked.Add((Side(node) - clearance, Side(node) + Breadth(node) + clearance));
+                    }
+                }
+                float center = (from + to) / 2;
+                for (int i = 0; ; i++)
+                {
+                    float track = center + AlternatingOffset(i) * (vertical ? 102 : 31);
+                    Vector2 label = along * ((first + last) / 2) + across * track;
+                    if (blocked.Any(b => track > b.Low && track < b.High) || OverlapsLabel(label))
+                    {
+                        continue;
+                    }
+                    wire.Points[wire.PointCount++] = along * exit + across * from;
+                    wire.Points[wire.PointCount++] = along * exit + across * track;
+                    wire.Points[wire.PointCount++] = along * entry + across * track;
+                    wire.Points[wire.PointCount++] = along * entry + across * to;
+                    wire.Middle = label;
+                    break;
                 }
             }
-            if (Vector2.Dot(end - start, Direction) < (vertical ? 56 : 106))
-            {
-                side = Mathf.Min(Side(wire.From), Side(wire.To)) - clearance;
-            }
-            mid += cross * (side - Vector2.Dot(mid, cross));
-            while (used.Any(p => Mathf.Abs(p.x - mid.x) < 100 && Mathf.Abs(p.y - mid.y) < 29))
-            {
-                mid -= cross * (vertical ? 102 : 31);
-            }
-            wire.Middle = mid;
-            used.Add(mid);
-            wire.Label.style.left = mid.x - 47;
-            wire.Label.style.top = mid.y - 12;
         }
         MarkDirtyRepaint();
+
+        bool OverlapsLabel(Vector2 point) =>
+            labels.Any(p => Mathf.Abs(p.x - point.x) < 100 && Mathf.Abs(p.y - point.y) < 29);
+
+        static int AlternatingOffset(int step) => step % 2 == 0 ? step / 2 : -(step + 1) / 2;
     }
 
     internal void Fit()
     {
         _fitted = true;
-        if (_nodes.Count == 0 || contentRect.width <= 1 || contentRect.height <= 1)
+        if ((_groups == null && _nodes.Count == 0) || contentRect.width <= 1 || contentRect.height <= 1)
         {
             return;
         }
@@ -472,8 +587,18 @@ internal sealed class StatGraphCanvas : VisualElement
         }
         foreach (Wire wire in _wires)
         {
+            for (int i = 1; i < wire.PointCount - 1; i++)
+            {
+                low = Vector2.Min(low, wire.Points[i]);
+                high = Vector2.Max(high, wire.Points[i]);
+            }
             low = Vector2.Min(low, wire.Middle - new Vector2(48, 14));
             high = Vector2.Max(high, wire.Middle + new Vector2(48, 14));
+        }
+        if (_groups != null)
+        {
+            low = Vector2.zero;
+            high = _groups.Extent;
         }
         Vector2 extent = high - low;
         _scale = Mathf.Clamp(Mathf.Min((contentRect.width - 16) / extent.x, (contentRect.height - 16) / extent.y), 0.1f, 1);
@@ -539,58 +664,51 @@ internal sealed class StatGraphCanvas : VisualElement
         pen.lineWidth = 2;
         foreach (Wire wire in _wires)
         {
-            (Vector2 start, Vector2 mid, Vector2 end, Vector2 handle) = Curve(wire);
             pen.strokeColor = wire.From.Tint;
             pen.BeginPath();
-            pen.MoveTo(start);
-            Segment(start, mid);
-            Segment(mid, end);
+            Vector2 end = _pan + wire.Points[0] * _scale;
+            pen.MoveTo(end);
+            for (int i = 1; i < wire.PointCount; i++)
+            {
+                Vector2 start = end;
+                end = _pan + wire.Points[i] * _scale;
+                if (!wire.IsTemporary)
+                {
+                    pen.LineTo(end);
+                    continue;
+                }
+
+                float length = Vector2.Distance(start, end);
+                Vector2 axis = (end - start).normalized;
+                for (float offset = 0; offset < length; offset += 10)
+                {
+                    pen.MoveTo(start + axis * offset);
+                    pen.LineTo(start + axis * Mathf.Min(offset + 5, length));
+                }
+            }
             pen.Stroke();
 
-            // Show the flow direction just before the target port.
-            Vector2 tip = end - Direction * (5 * _scale);
-            Vector2 normal = new(-Direction.y, Direction.x);
+            Vector2 direction = (wire.Points[wire.PointCount - 1] - wire.Points[wire.PointCount - 2]).normalized;
+            Vector2 tip = end - direction * (5 * _scale);
+            Vector2 normal = new(-direction.y, direction.x);
             float size = Mathf.Clamp(8 * _scale, 4, 10);
             pen.fillColor = wire.From.Tint;
             pen.BeginPath();
             pen.MoveTo(tip);
-            pen.LineTo(tip - Direction * size + normal * (size * 0.55f));
-            pen.LineTo(tip - Direction * size - normal * (size * 0.55f));
+            pen.LineTo(tip - direction * size + normal * (size * 0.55f));
+            pen.LineTo(tip - direction * size - normal * (size * 0.55f));
             pen.ClosePath();
             pen.Fill();
-
-            void Segment(Vector2 a, Vector2 b)
-            {
-                if (!wire.IsTemporary)
-                {
-                    pen.BezierCurveTo(a + handle, b - handle, b);
-                    return;
-                }
-
-                // Draw temporary links as evenly spaced dashes in screen space.
-                int steps = Mathf.Clamp(Mathf.CeilToInt(Vector2.Distance(a, b) / 5), 8, 256);
-                for (int i = 1; i <= steps; i++)
-                {
-                    float t = (float)i / steps;
-                    float u = 1 - t;
-                    Vector2 p = u * u * u * a + 3 * u * u * t * (a + handle) +
-                        3 * u * t * t * (b - handle) + t * t * t * b;
-                    if (i % 2 == 0)
-                    {
-                        pen.MoveTo(p);
-                    }
-                    else
-                    {
-                        pen.LineTo(p);
-                    }
-                }
-            }
         }
         if (_source != null)
         {
             pen.strokeColor = _source.Tint;
             pen.BeginPath();
-            pen.MoveTo(_pan + _source.Output * _scale);
+            Vector2 start = _pan + _source.Output * _scale;
+            Vector2 offset = Direction * (Vector2.Dot(_mouse - start, Direction) * 0.5f);
+            pen.MoveTo(start);
+            pen.LineTo(start + offset);
+            pen.LineTo(_mouse - offset);
             pen.LineTo(_mouse);
             pen.Stroke();
         }

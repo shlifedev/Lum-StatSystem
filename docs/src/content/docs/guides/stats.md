@@ -79,11 +79,45 @@ hero.Get(hp);          // 220 = (50 + 150) × 1.10
 hero.Get(regen);       // 5 (hp changed, so regen follows)
 ```
 
+## AddFormula
+
+Each shot costs 9 stamina. Use the lowest of three limits to find how many arrows you can fire, then multiply by damage per hit. The lambda receives the final stat values in tuple order.
+
+```csharp
+using System;
+using Lumera.Stats;
+
+var bow = new StatRegistry();
+StatKey arrows = bow.Register(new StatDef { Id = "arrows", Name = "Arrows", DefaultValue = 44 });
+StatKey stamina = bow.Register(new StatDef { Id = "stamina", Name = "Stamina", DefaultValue = 256 });
+StatKey cost = bow.Register(new StatDef { Id = "cost", Name = "Cost per shot", DefaultValue = 9, MinValue = 1 });
+StatKey limit = bow.Register(new StatDef { Id = "limit", Name = "Shot limit", DefaultValue = 36 });
+StatKey damage = bow.Register(new StatDef { Id = "damage", Name = "Damage per hit", DefaultValue = 225 });
+StatKey shots = bow.Register(new StatDef { Id = "shots", Name = "Shots" });
+StatKey volley = bow.Register(new StatDef { Id = "volley", Name = "Volley damage" });
+
+bow.AddFormula(shots, (arrows, stamina, cost, limit),
+    static (ammo, energy, perShot, cap) => Math.Min(ammo, Math.Min(energy / perShot, cap)));
+bow.AddFormula(volley, (damage, shots),
+    static (hit, count) => int.CreateSaturating((long)hit * count));
+
+bow.Freeze();
+var archer = new StatCollection(bow);
+Console.WriteLine(archer.Get(shots));
+Console.WriteLine(archer.Get(volley));
+```
+
+The archer fires **28** shots for **6,300** damage. Zero inputs reach the formula unchanged.
+
+Use tuples for two to four inputs. For a variable input count, pass a `ReadOnlySpan<StatKey>` and a function that receives a `ReadOnlySpan<int>`. The graph uses the target’s display name by default. To give the formula its own label, pass `name: "min"` after the lambda.
+
+Register at most one formula per target. Its return value adds to the base at the `Flat` stage, before percentages, multipliers, and bounds. Use only the declared inputs so that cached results stay valid.
+
 ## Freeze
 
-`Freeze()` locks the registry as read-only and topologically sorts all scaling rules once so every source stat runs before its targets. The numbered badges above show this fixed order. After the first evaluation, a change to `vit` marks `hp` for recalculation only if the final `vit` changes. If the final `hp` stays the same, this change stops there and `regen` keeps its cached value.
+`Freeze()` locks the registry as read-only and topologically sorts scaling and formula dependencies once so every source stat runs before its targets. The numbered badges above show this fixed order. After the first evaluation, a change to `vit` marks `hp` for recalculation only if the final `vit` changes. If the final `hp` stays the same, this change stops there and `regen` keeps its cached value.
 
-- Before `Freeze`: `Register` and `AddScaling` work, and `new StatCollection(registry)` throws.
+- Before `Freeze`: `Register`, `AddScaling`, and `AddFormula` work, and `new StatCollection(registry)` throws.
 - After `Freeze`: the registry is read-only and safe to share across collections.
 
 A cycle has no valid evaluation order, so `Freeze` throws and prints the loop:

@@ -2,31 +2,41 @@
     <Style src="StatGraphWindow.uss" />
     <ui:VisualElement name="stat-graph" class="graph">
         <ui:VisualElement class="bar row">
-            <ui:Button name="list" text="Stats" class="tool" tooltip="Show or hide the stat list" />
+            <ui:VisualElement class="segment row" name="view">
+                <ui:Button name="nodes" class="tool icon-only selected" />
+                <ui:Button name="analysis" class="tool icon-only" />
+            </ui:VisualElement>
+            <ui:Button name="list" text="Stats" class="tool icon-only selected" tooltip="Show or hide the stat list" />
             <ui:VisualElement name="mode" class="segment row">
-                <ui:Button name="original" text="Original" class="tool" tooltip="View the read-only source. Sandbox changes are kept." />
-                <ui:Button name="sandbox" text="Sandbox" class="tool" tooltip="Try values, stats and links in this window without changing the source." />
+                <ui:Button name="original" text="Original" class="tool" tooltip="View the read-only source. Simulation changes are kept." />
+                <ui:Button name="simulation" text="Simulation" class="tool" tooltip="Try values, stats and links in this window without changing the source." />
             </ui:VisualElement>
             <ui:Button name="reset" text="Reset" class="tool" />
             <ui:VisualElement class="spacer" />
-            <ui:Button name="order" text="Order" class="tool" tooltip="Show evaluation order" />
-            <ui:Button name="direction" text="→ Horizontal" class="tool" />
-            <ui:Button name="arrange" text="Arrange" class="tool" />
-            <ui:Button name="zoom-out" text="−" class="tool step" tooltip="Zoom out" />
-            <ui:Button name="zoom" text="100%" class="tool" tooltip="Reset zoom" />
-            <ui:Button name="zoom-in" text="+" class="tool step" tooltip="Zoom in" />
-            <ui:Button name="fit" text="Fit" class="tool" tooltip="Fit all nodes in the window (F)" />
+            <ui:VisualElement class="row" name="node-tools">
+                <ui:Button name="formula-ids" text="ID" class="tool" />
+                <ui:Button name="order" text="Order" class="tool icon-only" tooltip="Show evaluation order" />
+                <ui:Button name="direction" text="→ Horizontal" class="tool icon-only" />
+                <ui:Button name="arrange" text="Arrange" class="tool icon-only" />
+                <ui:Button name="zoom-out" text="−" class="tool step" tooltip="Zoom out" />
+                <ui:Button name="zoom" text="100%" class="tool" tooltip="Reset zoom" />
+                <ui:Button name="zoom-in" text="+" class="tool step" tooltip="Zoom in" />
+                <ui:Button name="fit" text="Fit" class="tool" tooltip="Fit all nodes in the window (F)" />
+            </ui:VisualElement>
             <ui:Button name="reload" text="Reload" class="tool" tooltip="Reload stat definitions from the selected source." />
             <ui:Button name="language" class="tool" />
         </ui:VisualElement>
-        <ui:VisualElement name="sandbox-notice" class="row">
+        <ui:VisualElement name="simulation-notice" class="row">
             <ui:Label name="notice-title" text="Simulation only" class="notice-title" />
             <ui:Label name="notice-body" text="Changes stay in this window and never modify the source data." class="notice-body" />
         </ui:VisualElement>
         <ui:VisualElement class="body">
             <ui:VisualElement name="sidebar">
                 <uie:ToolbarSearchField name="search" />
-                <ui:Button name="overview" text="Overview" class="entry" tooltip="Show all links and manually placed nodes." />
+                <ui:VisualElement class="row views">
+                    <ui:Button name="overview" class="entry" />
+                    <ui:Button name="groups" class="entry" />
+                </ui:VisualElement>
                 <ui:ScrollView name="stats" mode="Vertical" />
                 <ui:Label enable-rich-text="false" name="details" />
                 <ui:VisualElement name="relations" class="segment row">
@@ -35,6 +45,46 @@
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="viewport" />
+        </ui:VisualElement>
+        <ui:VisualElement name="analysis-view" focusable="true">
+            <ui:VisualElement class="row analysis-bar">
+                <ui:VisualElement class="segment row">
+                    <ui:Button name="curve" class="tool" />
+                    <ui:Button name="gain" class="tool" />
+                </ui:VisualElement>
+                <ui:VisualElement class="spacer" />
+                <ui:Toggle name="compare" value="true" />
+            </ui:VisualElement>
+            <ui:Label name="no-links" />
+            <ui:VisualElement name="series">
+                <ui:VisualElement class="row analysis-bar">
+                    <ui:Button name="pair" enable-rich-text="false" class="tool" />
+                    <ui:VisualElement name="coefficient" class="row">
+                        <ui:Label name="per-label" />
+                        <ui:IntegerField name="per" is-delayed="true" />
+                        <ui:Label name="amount-label" />
+                        <ui:IntegerField name="amount" is-delayed="true" />
+                    </ui:VisualElement>
+                    <ui:Button name="rule" enable-rich-text="false" class="tool" />
+                </ui:VisualElement>
+                <ui:VisualElement class="row analysis-bar legend">
+                    <ui:Label name="range-label" />
+                    <ui:IntegerField name="low" is-delayed="true" />
+                    <ui:Label text="–" />
+                    <ui:IntegerField name="high" is-delayed="true" />
+                    <ui:VisualElement class="spacer" />
+                    <ui:Label name="baseline" />
+                    <ui:Label name="current" />
+                </ui:VisualElement>
+                <ui:VisualElement name="plot" />
+                <ui:VisualElement class="row analysis-bar readout">
+                    <ui:Label name="point" enable-rich-text="false" />
+                    <ui:SliderInt name="cursor" />
+                    <ui:Label name="before" />
+                    <ui:Label name="after" />
+                    <ui:Label name="difference" />
+                </ui:VisualElement>
+            </ui:VisualElement>
         </ui:VisualElement>
         <ui:Label enable-rich-text="false" name="status" />
         <ui:VisualElement name="shade">

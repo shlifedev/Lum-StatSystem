@@ -18,6 +18,8 @@ public sealed class StatRegistry
     private readonly Dictionary<string, StatKey> _keyById = new(StringComparer.Ordinal);
     // Keep rules in registration order, including multiple links between the same stats.
     private readonly List<StatScalingRule> _scalings = new();
+    private readonly List<StatFormula> _formulas = new();
+    private StatFormula?[] _formulaByTarget = [];
 
     // Freeze orders indices so each source is evaluated before its targets.
     private int[] _evalOrder = [];
@@ -47,6 +49,7 @@ public sealed class StatRegistry
     {
         OverrideOrder = overrideOrder;
         Scalings = _scalings.AsReadOnly();
+        Formulas = _formulas.AsReadOnly();
     }
 
     /// <summary>
@@ -58,6 +61,28 @@ public sealed class StatRegistry
     /// All scaling rules in registration order.
     /// </summary>
     public IReadOnlyList<StatScalingRule> Scalings { get; }
+    public IReadOnlyList<StatFormula> Formulas { get; }
+
+    /// <summary>
+    /// Enumerates scaling edges first, then each formula's inputs in argument order.
+    /// </summary>
+    public IEnumerable<(StatKey Source, StatKey Target)> Dependencies
+    {
+        get
+        {
+            foreach (StatScalingRule rule in _scalings)
+            {
+                yield return (rule.Source, rule.Target);
+            }
+            foreach (StatFormula formula in _formulas)
+            {
+                foreach (StatKey input in formula.Inputs)
+                {
+                    yield return (input, formula.Target);
+                }
+            }
+        }
+    }
 
     /// <summary>
     /// Stat indices in the evaluation order determined by <c>Freeze</c>.
@@ -133,6 +158,68 @@ public sealed class StatRegistry
     }
 
     /// <summary>
+    /// Passes two final stat values to the formula in tuple order, including zero values.
+    /// The result joins flat bonuses. The graph label defaults to the target's display name.
+    /// </summary>
+    public void AddFormula(StatKey target, (StatKey First, StatKey Second) inputs,
+        Func<int, int, int> evaluate, string? name = null)
+    {
+        ArgumentNullException.ThrowIfNull(evaluate);
+        ReadOnlySpan<StatKey> keys = [inputs.First, inputs.Second];
+        AddFormula(target, keys, values => evaluate(values[0], values[1]), name);
+    }
+
+    /// <summary>
+    /// Passes three final stat values to the formula in tuple order and adds the result as a flat bonus.
+    /// </summary>
+    public void AddFormula(StatKey target, (StatKey First, StatKey Second, StatKey Third) inputs,
+        Func<int, int, int, int> evaluate, string? name = null)
+    {
+        ArgumentNullException.ThrowIfNull(evaluate);
+        ReadOnlySpan<StatKey> keys = [inputs.First, inputs.Second, inputs.Third];
+        AddFormula(target, keys, values => evaluate(values[0], values[1], values[2]), name);
+    }
+
+    /// <summary>
+    /// Passes four final stat values to the formula in tuple order and adds the result as a flat bonus.
+    /// </summary>
+    public void AddFormula(StatKey target, (StatKey First, StatKey Second, StatKey Third, StatKey Fourth) inputs,
+        Func<int, int, int, int, int> evaluate, string? name = null)
+    {
+        ArgumentNullException.ThrowIfNull(evaluate);
+        ReadOnlySpan<StatKey> keys = [inputs.First, inputs.Second, inputs.Third, inputs.Fourth];
+        AddFormula(target, keys, values => evaluate(values[0], values[1], values[2], values[3]), name);
+    }
+
+    /// <summary>
+    /// Registers one formula per target with a variable number of inputs. The result joins flat bonuses.
+    /// Use a pure function of the declared final values, in order, including zeros.
+    /// </summary>
+    public void AddFormula(StatKey target, ReadOnlySpan<StatKey> inputs,
+        Func<ReadOnlySpan<int>, int> evaluate, string? name = null)
+    {
+        ThrowIfFrozen();
+        ValidateKey(target);
+        name ??= _defs[target.Index].Name;
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        ArgumentNullException.ThrowIfNull(evaluate);
+        if (inputs.IsEmpty || _formulas.Any(f => f.Target == target))
+        {
+            throw new InvalidDataException("A stat can have one formula with at least one input.");
+        }
+        for (int i = 0; i < inputs.Length; i++)
+        {
+            ValidateKey(inputs[i]);
+            if (target == inputs[i] || inputs[..i].Contains(inputs[i]))
+            {
+                throw new InvalidDataException("Formula inputs must be distinct and cannot include the target.");
+            }
+        }
+
+        _formulas.Add(new StatFormula(target, inputs, name, evaluate));
+    }
+
+    /// <summary>
     /// Locks registration, sorts the scaling graph topologically, and builds the display order.
     /// A cycle raises <c>InvalidDataException</c>. Calling this again on a frozen registry has no effect.
     /// </summary>
@@ -145,6 +232,14 @@ public sealed class StatRegistry
 
         BuildEvaluationOrder();
         BuildTargetBuckets();
+        if (_formulas.Count > 0)
+        {
+            _formulaByTarget = new StatFormula?[Count];
+            foreach (StatFormula formula in _formulas)
+            {
+                _formulaByTarget[formula.Target.Index] = formula;
+            }
+        }
         BuildDisplayOrder();
         IsFrozen = true;
     }
@@ -185,6 +280,8 @@ public sealed class StatRegistry
         return _defs[key.Index];
     }
 
+    internal StatFormula? GetFormulaAt(int index) => _formulaByTarget.Length == 0 ? null : _formulaByTarget[index];
+
     internal StatDef GetDefAt(int index) => _defs[index];
 
     internal StatScalingRule[] GetScalingsForTarget(int targetIndex) => _scalingsByTarget[targetIndex];
@@ -222,10 +319,10 @@ public sealed class StatRegistry
     {
         int[] incoming = new int[Count];
         List<int>?[] targets = new List<int>?[Count];
-        foreach (StatScalingRule rule in _scalings)
+        foreach ((StatKey source, StatKey destination) in Dependencies)
         {
-            int target = rule.Target.Index;
-            (targets[rule.Source.Index] ??= new List<int>()).Add(target);
+            int target = destination.Index;
+            (targets[source.Index] ??= new List<int>()).Add(target);
             incoming[target]++;
         }
 
@@ -271,11 +368,11 @@ public sealed class StatRegistry
     private string GetCyclePath(int[] incoming)
     {
         int[] previous = new int[Count];
-        foreach (StatScalingRule rule in _scalings)
+        foreach ((StatKey source, StatKey target) in Dependencies)
         {
-            if (incoming[rule.Source.Index] > 0)
+            if (incoming[source.Index] > 0)
             {
-                previous[rule.Target.Index] = rule.Source.Index;
+                previous[target.Index] = source.Index;
             }
         }
 

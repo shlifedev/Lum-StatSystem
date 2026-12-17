@@ -69,7 +69,7 @@ def node(x, y, w, name, ident, tint, rows=(), final=None, selected=False, dashed
 
 def wire(x1, y1, x2, y2, color, width=2):
     mid = (x1 + x2) / 2
-    return f'<path d="M{x1} {y1} C{mid} {y1} {mid} {y2} {x2} {y2}" fill="none" stroke="{color}" stroke-width="{width}"/>'
+    return f'<path d="M{x1} {y1} H{mid} V{y2} H{x2}" fill="none" stroke="{color}" stroke-width="{width}"/>'
 
 
 def chip(cx, cy, value, color, w=None, size=11):
@@ -151,8 +151,8 @@ BUTTON = "#585858"
 SOFT = "#bdbdbd"
 
 
-def sandbox_node(x, y, w, name, ident, tint, base, rows=(), final=None, selected=False):
-    """A node as the window draws it in Sandbox mode. rows: (label, value, color)."""
+def simulation_node(x, y, w, name, ident, tint, base, rows=(), final=None, selected=False):
+    """A node as the window draws it in Simulation mode. rows: (label, value, color)."""
     derived = bool(rows)
     h = 70 + 24 * len(rows) + (30 if derived else 0)
     out = [f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="4" fill="{PANEL}" stroke="{TEXT if selected else LINE}"/>']
@@ -189,16 +189,17 @@ def window_chrome(h, source, groups, details, relations, status):
     b = [f'<rect x="160" y="34" width="640" height="{h - 60}" fill="{CANVAS}"/>']
     # Toolbar
     b.append(f'<rect width="800" height="34" fill="{BAR}"/><path d="M0 34.5 H800" stroke="{LINE}"/>')
-    b.append(text(14, 21, "Stats", 11.5))
-    b.append(f'<rect x="52" y="5" width="148" height="24" rx="3" fill="{CANVAS}"/>')
-    b.append(text(90, 21, "Original", 11.5, TEXT, None, "middle"))
-    b.append(f'<rect x="126" y="6" width="72" height="22" rx="2" fill="{BUTTON}"/>')
-    b.append(text(162, 21, "Sandbox", 11.5, "#ffffff", 700, "middle"))
-    b.append(text(224, 21, "Reset", 11.5))
-    b.append(text(444, 21, "Order", 11.5))
-    b.append(f'<rect x="486" y="5" width="92" height="24" rx="2" fill="{BUTTON}"/>')
-    b.append(text(532, 21, "→ Horizontal", 11.5, TEXT, None, "middle"))
-    b.append(text(590, 21, "Arrange", 11.5))
+    b.append(f'<rect x="7" y="4" width="58" height="26" rx="3" fill="{CANVAS}"/>')
+    b.append(f'<rect x="9" y="6" width="28" height="22" rx="2" fill="{BUTTON}"/>')
+    b.append(f'<rect x="71" y="5" width="30" height="24" rx="2" fill="{BUTTON}"/>')
+    b.append(f'<path stroke="{TEXT}" stroke-width="1.4" fill="none" d="M16 15h4v4h-4z M26 10h4v4h-4z M26 20h4v4h-4z M20 17h3 M26 12h-3v10h3 M44 10v14h14 M47 20l4-5 3 2 4-6 M79 11h14v12H79z M84 11v12"/>')
+    b.append(f'<rect x="107" y="4" width="150" height="26" rx="3" fill="{CANVAS}"/>')
+    b.append(text(142, 21, "Original", 11.5, TEXT, None, "middle"))
+    b.append(f'<rect x="176" y="6" width="79" height="22" rx="2" fill="{BUTTON}"/>')
+    b.append(text(215, 21, "Simulation", 11.5, "#ffffff", 700, "middle"))
+    b.append(text(274, 21, "Reset", 11.5))
+    b.append(text(515, 21, "ID", 11.5, TEXT, 700))
+    b.append(f'<path stroke="{TEXT}" stroke-width="1.4" fill="none" d="M552 12h7 M552 17h5 M552 22h3 M563 10v14m-3-3 3 3 3-3 M583 11v12 M597 11v12 M586 17h8m-3-3 3 3-3 3 M615 10h5v5h-5z M624 10h5v5h-5z M615 19h5v5h-5z M624 19h5v5h-5z"/>')
     b.append(text(645, 21, "−", 14))
     b.append(text(659, 21, "100%", 11.5))
     b.append(text(700, 21, "+", 14))
@@ -215,15 +216,17 @@ def window_chrome(h, source, groups, details, relations, status):
     b.append(f'<path d="M138 51 l4 4 l4 -4" fill="none" stroke="{TEXT}" stroke-width="1.3"/>')
     b.append(f'<rect x="8" y="72" width="144" height="20" rx="3" fill="{FIELD}" stroke="#212121"/>')
     b.append(f'<circle cx="19" cy="81.5" r="3.5" fill="none" stroke="{MUTED}" stroke-width="1.2"/><path d="M21.5 84 l3 3" stroke="{MUTED}" stroke-width="1.2"/>')
-    b.append(f'<rect x="0" y="100" width="160" height="26" fill="#4f657f"/>')
-    b.append(text(10, 117, "Overview", 11.5, "#ffffff", 700))
+    b.append(f'<rect x="6" y="98" width="148" height="24" rx="2" fill="{CANVAS}"/>')
+    b.append(f'<rect x="8" y="100" width="72" height="20" rx="2" fill="{BUTTON}"/>')
+    b.append(text(44, 114, "Overview", 11.5, "#ffffff", 700, "middle"))
+    b.append(text(116, 114, "Groups", 11.5, TEXT, None, "middle"))
     y = 126
     for category, names in groups:
         b.append(f'<rect x="0" y="{y}" width="160" height="20" fill="{HEAD}"/>')
-        b.append(text(10, y + 14, category, 10.5, SOFT, 700))
+        b.append(text(8, y + 14, "▾  " + category, 10.5, SOFT, 700))
         y += 20
         for name in names:
-            b.append(text(10, y + 16, name, 11.5))
+            b.append(text(19, y + 16, name, 11.5))
             y += 24
     b.append("</g>")
     top = h - 112
@@ -253,7 +256,7 @@ def save_window(name, h, body):
         f.write(doc)
 
 
-SANDBOX_STATUS = "Overview  ·  Right-click to add a node  ·  Drag + to link  ·  Right-click a dashed link to delete it"
+SIMULATION_STATUS = "Overview  ·  Right-click to add a node  ·  Drag + to link  ·  Right-click a dashed link to delete it"
 
 
 def window_label(cx, cy, value, color, w=62):
@@ -265,22 +268,22 @@ def stat_graph_window():
     """The built-in sample, with numbered callouts for the Stat Graph guide."""
     h = 430
     b = [window_chrome(h, "Sample · Power System", [("Inputs", ["Cells", "Efficiency"]), ("Outputs", ["Power", "Range"])],
-                       ["Power", "power", "Base 50   Range 0 to ∞"], ("Inputs 2", "Outputs 1"), SANDBOX_STATUS)]
+                       ["Power", "power", "Base 50   Range 0 to ∞"], ("Inputs 2", "Outputs 1"), SIMULATION_STATUS)]
     b.append(wire(296, 145, 375, 212, RED))
     b.append(wire(296, 285, 375, 236, GREEN))
     b.append(wire(535, 204, 625, 224, ORANGE))
     b.append(window_label(335, 178.5, "+10 per 1", RED))
     b.append(window_label(335, 260.5, "+1% per 1", GREEN))
     b.append(window_label(580, 214, "+2 per 3", ORANGE, 58))
-    b.append(sandbox_node(176, 110, 120, "Cells", "cells", RED, "4"))
-    b.append(sandbox_node(176, 250, 120, "Efficiency", "efficiency", GREEN, "20"))
+    b.append(simulation_node(176, 110, 120, "Cells", "cells", RED, "4"))
+    b.append(simulation_node(176, 250, 120, "Efficiency", "efficiency", GREEN, "20"))
     b.append(formula(455, 104, [("Base 50 · Cells +40 → 90 ·", None)], 11))
     b.append(formula(455, 119, [("Efficiency +20% → 108", None)], 11))
-    b.append(sandbox_node(375, 130, 160, "Power", "power", ORANGE, "50",
+    b.append(simulation_node(375, 130, 160, "Power", "power", ORANGE, "50",
                           [("Cells", "+40", RED), ("Efficiency", "+20%", GREEN)], "108", selected=True))
     b.append(formula(705, 131, [("Base 0 · Power +72 → 72", None)], 11))
-    b.append(sandbox_node(625, 142, 160, "Range", "range", BLUE, "0", [("Power", "+72", ORANGE)], "72"))
-    for value, (x, y) in enumerate([(152, 64), (204, 8), (169, 165), (580, 190), (366, 100)], 1):
+    b.append(simulation_node(625, 142, 160, "Range", "range", BLUE, "0", [("Power", "+72", ORANGE)], "72"))
+    for value, (x, y) in enumerate([(152, 64), (254, 8), (169, 165), (580, 190), (366, 100)], 1):
         b.append(f'<circle cx="{x}" cy="{y}" r="9.5" fill="#ffffff"/>' + text(x, y + 4, value, 11.5, "#0b1020", 700, "middle"))
     save_window("stat-graph-window", h, "\n".join(b))
 
@@ -289,25 +292,25 @@ def overview():
     """The guides' own registry opened in the window: the picture on the home page."""
     h = 470
     b = [window_chrome(h, "Hero", [("Attributes", ["Strength", "Vitality"]), ("Combat", ["Attack", "Max HP", "HP Regen"])],
-                       ["Attack", "atk", "Base 5   Range 0 to ∞"], ("Inputs 1", "Outputs 1"), SANDBOX_STATUS)]
+                       ["Attack", "atk", "Base 5   Range 0 to ∞"], ("Inputs 1", "Outputs 1"), SIMULATION_STATUS)]
     b.append(wire(296, 135, 366, 160, RED))
     b.append(wire(296, 135, 366, 346, RED))
     b.append(wire(296, 355, 366, 370, ORANGE))
     b.append(wire(516, 338, 630, 362, BLUE))
     b.append(window_label(331, 147.5, "+2 per 1", RED))
-    b.append(window_label(322, 210, "+5% per 5", RED, 64))
+    b.append(window_label(331, 210, "+5% per 5", RED, 64))
     b.append(window_label(331, 362.5, "+10 per 1", ORANGE))
     b.append(window_label(573, 350, "+1 per 50", BLUE, 66))
-    b.append(sandbox_node(176, 100, 120, "Strength", "str", RED, "10"))
-    b.append(sandbox_node(176, 320, 120, "Vitality", "vit", ORANGE, "10"))
+    b.append(simulation_node(176, 100, 120, "Strength", "str", RED, "10"))
+    b.append(simulation_node(176, 320, 120, "Vitality", "vit", ORANGE, "10"))
     b.append(formula(441, 70, [("Base 5 · Strength +20 → 25", None)], 11))
-    b.append(sandbox_node(366, 78, 150, "Attack", "atk", GREEN, "5", [("Strength", "+20", RED)], "25", selected=True))
+    b.append(simulation_node(366, 78, 150, "Attack", "atk", GREEN, "5", [("Strength", "+20", RED)], "25", selected=True))
     b.append(formula(441, 238, [("Base 50 · Vitality +100 → 150 ·", None)], 11))
     b.append(formula(441, 253, [("Strength +10% → 165", None)], 11))
-    b.append(sandbox_node(366, 264, 150, "Max HP", "hp", BLUE, "50",
+    b.append(simulation_node(366, 264, 150, "Max HP", "hp", BLUE, "50",
                           [("Strength", "+10%", RED), ("Vitality", "+100", ORANGE)], "165"))
     b.append(formula(705, 269, [("Base 1 · Max HP +3 → 4", None)], 11))
-    b.append(sandbox_node(630, 280, 150, "HP Regen", "regen", YELLOW, "1", [("Max HP", "+3", BLUE)], "4"))
+    b.append(simulation_node(630, 280, 150, "HP Regen", "regen", YELLOW, "1", [("Max HP", "+3", BLUE)], "4"))
     save_window("diagram-overview", h, "\n".join(b))
 
 

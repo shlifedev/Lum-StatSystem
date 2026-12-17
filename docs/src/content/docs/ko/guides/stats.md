@@ -79,11 +79,45 @@ hero.Get(hp);          // 220 = (50 + 150) × 1.10
 hero.Get(regen);       // 5 (hp가 바뀌어서 regen도 따라 바뀝니다)
 ```
 
+## AddFormula
+
+화살 한 발에 기력이 9씩 든다고 가정해 봅시다. 화살 수, 기력으로 쏠 수 있는 발수, 연사 한도 중 가장 작은 값이 실제 발수입니다. 입력 키를 튜플로 묶으면 람다가 같은 순서로 각 스탯의 최종값을 받습니다.
+
+```csharp
+using System;
+using Lumera.Stats;
+
+var bow = new StatRegistry();
+StatKey arrows = bow.Register(new StatDef { Id = "arrows", Name = "Arrows", DefaultValue = 44 });
+StatKey stamina = bow.Register(new StatDef { Id = "stamina", Name = "Stamina", DefaultValue = 256 });
+StatKey cost = bow.Register(new StatDef { Id = "cost", Name = "Cost per shot", DefaultValue = 9, MinValue = 1 });
+StatKey limit = bow.Register(new StatDef { Id = "limit", Name = "Shot limit", DefaultValue = 36 });
+StatKey damage = bow.Register(new StatDef { Id = "damage", Name = "Damage per hit", DefaultValue = 225 });
+StatKey shots = bow.Register(new StatDef { Id = "shots", Name = "Shots" });
+StatKey volley = bow.Register(new StatDef { Id = "volley", Name = "Volley damage" });
+
+bow.AddFormula(shots, (arrows, stamina, cost, limit),
+    static (ammo, energy, perShot, cap) => Math.Min(ammo, Math.Min(energy / perShot, cap)));
+bow.AddFormula(volley, (damage, shots),
+    static (hit, count) => int.CreateSaturating((long)hit * count));
+
+bow.Freeze();
+var archer = new StatCollection(bow);
+Console.WriteLine(archer.Get(shots));
+Console.WriteLine(archer.Get(volley));
+```
+
+실제 발수는 **28**이고 총 피해는 **6,300**입니다. 입력이 0이어도 수식에 그대로 전달됩니다.
+
+입력이 2~4개면 튜플을 사용합니다. 입력 개수가 실행 중에 정해지면 키와 값을 각각 `ReadOnlySpan<StatKey>`와 `ReadOnlySpan<int>`로 전달할 수 있습니다. 그래프에는 대상 스탯 이름이 표시됩니다. 다른 이름을 쓰려면 람다 뒤에 `name: "min"`을 붙입니다.
+
+스탯 하나에 수식 하나를 등록할 수 있습니다. 반환값은 기본값에 `Flat`으로 더한 뒤 퍼센트와 배율, 상하한을 적용합니다. 계산 결과를 캐시하므로 수식은 선언한 입력값만 사용해야 합니다.
+
 ## Freeze
 
-`Freeze()`는 레지스트리를 읽기 전용으로 잠그고, 영향을 주는 스탯이 대상 스탯보다 먼저 계산되도록 모든 연동 규칙을 한 번에 위상 정렬합니다. 위 그림의 번호가 이때 정한 계산 순서입니다. 최초 계산 이후에는 `vit`의 최종값이 바뀌어야 `hp`를 다시 계산합니다. 이때 `hp`의 최종값이 그대로면 변경 전파가 멈추고 `regen`은 캐시된 값을 유지합니다.
+`Freeze()`는 레지스트리를 읽기 전용으로 잠그고, 영향을 주는 스탯이 대상 스탯보다 먼저 계산되도록 연동 규칙과 수식의 의존 관계를 한 번에 위상 정렬합니다. 위 그림의 번호가 이때 정한 계산 순서입니다. 최초 계산 이후에는 `vit`의 최종값이 바뀌어야 `hp`를 다시 계산합니다. 이때 `hp`의 최종값이 그대로면 변경 전파가 멈추고 `regen`은 캐시된 값을 유지합니다.
 
-- `Freeze` 전에는 `Register`와 `AddScaling`을 부를 수 있고, `new StatCollection(registry)`를 부르면 예외가 납니다.
+- `Freeze` 전에는 `Register`, `AddScaling`, `AddFormula`를 부를 수 있고, `new StatCollection(registry)`를 부르면 예외가 납니다.
 - `Freeze` 후에는 읽기 전용이 되어 여러 컬렉션에서 같이 쓸 수 있습니다.
 
 연동 규칙이 서로 물려 순환을 만들면 계산 순서를 정할 수 없습니다. 이때 `Freeze`가 예외를 내고 순환 경로를 찍어 줍니다.

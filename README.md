@@ -10,7 +10,7 @@ Lumera StatSystem is a C# library for Unity and .NET. Define how stats affect on
 
 In the graph above, **Power** starts at 50. Each cell adds 10, and **Efficiency** increases the total by 20%. With four cells, Power is **108**. Add one more cell and it rises to **120**.
 
-You can try this in Unity without entering Play mode. Open **Stat Graph**, select **Sample · Power System**, switch to **Sandbox**, and change **Cells** from 4 to 5. The graph updates immediately and leaves your source data unchanged.
+You can try this in Unity without entering Play mode. Open **Stat Graph**, select **Sample · Power System**, switch to **Simulation**, and change **Cells** from 4 to 5. The graph updates immediately and leaves your source data unchanged.
 
 ## Installation
 

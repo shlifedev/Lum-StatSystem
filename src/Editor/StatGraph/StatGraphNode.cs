@@ -10,17 +10,19 @@ internal sealed class StatGraphNode : VisualElement
 {
     private readonly StatGraphSession _session;
     private readonly StatKey _key;
-    private readonly StatScalingRule[] _inputs;
+    private readonly StatScalingRule[] _rules;
+    internal StatFormula? Calculation { get; }
+    private int InputCount => _rules.Length + (Calculation?.Inputs.Count ?? 0);
     private readonly Label[] _contributions;
     private readonly Label? _total;
     private readonly IntegerField? _input;
     internal string Id { get; }
     internal Label Formula { get; } = new() { pickingMode = PickingMode.Ignore };
     internal Color Tint { get; }
-    internal float Width => _inputs.Length == 0 ? 194 : 244;
-    internal float Height => 54 + (_session.IsSimulating ? 39 : 0) + 30 * _inputs.Length +
-        (_inputs.Length == 0 ? (_session.IsSimulating ? 0 : 30) : (_session.IsSimulating ? 39 : 0));
-    internal float FormulaHeight => _inputs.Length == 0 ? 0 : _session.IsVertical && _session.IsSimulating ? 40 : 54;
+    internal float Width => InputCount == 0 ? 194 : 244;
+    internal float Height => 54 + (_session.IsSimulating ? 39 : 0) + 30 * InputCount +
+        (InputCount == 0 ? (_session.IsSimulating ? 0 : 30) : (_session.IsSimulating ? 39 : 0));
+    internal float FormulaHeight => InputCount == 0 ? 0 : _session.IsVertical && _session.IsSimulating ? 40 : 54;
     private StatGraphSession.Placement Placement => _session.Positions[Id];
     internal Vector2? SavedPoint => _session.IsVertical ? Placement.Vertical : Placement.Horizontal;
     internal Vector2 Point => SavedPoint.GetValueOrDefault();
@@ -28,7 +30,7 @@ internal sealed class StatGraphNode : VisualElement
         ? new Vector2(Width * 0.5f, Height)
         : new Vector2(Width, Height * 0.5f));
     internal Vector2 Input(int row) => Point + (_session.IsVertical
-        ? new Vector2(Width * (row + 1) / (_inputs.Length + 1), -FormulaHeight)
+        ? new Vector2(Width * (row + 1) / (InputCount + 1), -FormulaHeight)
         : new Vector2(0, 68 + (_session.IsSimulating ? 39 : 0) + row * 30));
 
     internal StatGraphNode(StatGraphSession session, string id, Action<string, int> change)
@@ -39,10 +41,11 @@ internal sealed class StatGraphNode : VisualElement
         _key = session.Registry.GetKey(id);
         StatDef def = session.Registry.GetDef(_key);
         Tint = ColorFor(id);
-        _inputs = session.Registry.Scalings.Where(rule => rule.Target == _key).ToArray();
-        _contributions = new Label[_inputs.Length];
+        _rules = session.Registry.Scalings.Where(rule => rule.Target == _key).ToArray();
+        Calculation = session.Registry.Formulas.FirstOrDefault(formula => formula.Target == _key);
+        _contributions = new Label[InputCount];
         AddToClassList("node");
-        EnableInClassList("derived", _inputs.Length > 0);
+        EnableInClassList("derived", InputCount > 0);
         Formula.AddToClassList("formula");
         Formula.EnableInClassList("vertical", session.IsVertical);
         Formula.style.width = session.IsVertical ? Width : Width + 52;
@@ -74,11 +77,11 @@ internal sealed class StatGraphNode : VisualElement
         if (session.IsSimulating)
         {
             var numbers = Row("numbers");
-            if (_inputs.Length != 0)
+            if (InputCount != 0)
             {
                 numbers.Add(new Label(text.Base));
             }
-            _input = new IntegerField { name = "base", isDelayed = true, tooltip = text.SandboxBaseTooltip };
+            _input = new IntegerField { name = "base", isDelayed = true, tooltip = text.SimulationBaseTooltip };
             _input.RegisterValueChangedCallback(evt => change(id, evt.newValue));
             numbers.Add(Step(-1));
             numbers.Add(_input);
@@ -92,20 +95,21 @@ internal sealed class StatGraphNode : VisualElement
             port.style.top = offset.y - 10;
             Add(port);
         }
-        else if (_inputs.Length == 0)
+        else if (InputCount == 0)
         {
             var row = Row("field");
             row.Add(Text(session.CategoryName(def.Category), "spacer"));
             row.Add(new Label(string.Format(text.BaseValueFormat, def.DefaultValue)));
         }
 
-        for (int i = 0; i < _inputs.Length; i++)
+        for (int i = 0; i < InputCount; i++)
         {
-            StatScalingRule rule = _inputs[i];
-            StatDef from = session.Registry.GetDef(rule.Source);
+            bool scaling = i < _rules.Length;
+            StatKey source = scaling ? _rules[i].Source : Calculation!.Inputs[i - _rules.Length];
+            StatDef from = session.Registry.GetDef(source);
             var row = Row("field");
-            row.Add(Text(from.Name, "spacer"));
-            Label amount = Text(text.OperationName(rule.Op), "amount");
+            row.Add(Text(StatLabel(from), "spacer"));
+            Label amount = Text(scaling ? text.OperationName(_rules[i].Op) : $"ƒ {i - _rules.Length + 1}", "amount");
             amount.style.color = ColorFor(from.Id);
             _contributions[i] = amount;
             row.Add(amount);
@@ -122,7 +126,7 @@ internal sealed class StatGraphNode : VisualElement
             dot.style.top = offset.y - 6;
             Add(dot);
         }
-        if (session.IsSimulating && _inputs.Length > 0)
+        if (session.IsSimulating && InputCount > 0)
         {
             var row = Row("field");
             row.AddToClassList("final");
@@ -166,7 +170,7 @@ internal sealed class StatGraphNode : VisualElement
     {
         StatCollection preview = _session.Preview;
         _input?.SetValueWithoutNotify(preview.GetBase(_key));
-        if (_inputs.Length == 0)
+        if (InputCount == 0)
         {
             return;
         }
@@ -176,11 +180,24 @@ internal sealed class StatGraphNode : VisualElement
         if (_session.IsSimulating)
         {
             StatBreakdown breakdown = preview.GetBreakdown(_key);
-            StatTextLabels labels = text.BreakdownLabels;
+            StatTextLabels labels = text.BreakdownLabels with { ShouldUseStatIds = _session.ShouldUseStatIds };
             expression = StatText.FormatBreakdown(breakdown, " · ", labels);
-            for (int i = 0; i < _inputs.Length; i++)
+            if (Calculation != null)
             {
-                StatScalingRule rule = _inputs[i];
+                for (int i = 0; i < Calculation.Inputs.Count; i++)
+                {
+                    _contributions[_rules.Length + i].text = preview.Get(Calculation.Inputs[i]).ToString();
+                }
+                string values = string.Join(", ", Calculation.Inputs.Select(key =>
+                    _session.ShouldUseStatIds ? $"{_session.Id(key)}={preview.Get(key)}" : preview.Get(key).ToString()));
+                string call = $"{Calculation.Name}({values})";
+                expression = _rules.Length == 0 && breakdown.BaseValue == 0 && breakdown.FormulaValue == breakdown.FinalValue
+                    ? $"{call} → {breakdown.FinalValue}"
+                    : $"{call} · {expression}";
+            }
+            for (int i = 0; i < _rules.Length; i++)
+            {
+                StatScalingRule rule = _rules[i];
                 long? amount = rule.GetAmount(preview.Get(rule.Source));
                 _contributions[i].text = amount.HasValue ? StatText.FormatAmount(rule.Op, amount.Value, labels) : text.Inactive;
             }
@@ -193,12 +210,18 @@ internal sealed class StatGraphNode : VisualElement
         else
         {
             string sum = text.Base;
+            if (Calculation != null)
+            {
+                string names = string.Join(", ", Calculation.Inputs.Select(k => StatLabel(_session.Registry.GetDef(k))));
+                sum += $" + {Calculation.Name}({names})";
+            }
             string percent = "";
             string extra = "";
-            foreach (StatScalingRule rule in _inputs)
+            foreach (StatScalingRule rule in _rules)
             {
                 StatDef from = _session.Registry.GetDef(rule.Source);
-                string unit = rule.Per == 1 ? from.Name : $"trunc({from.Name} ÷ {rule.Per})";
+                string label = StatLabel(from);
+                string unit = rule.Per == 1 ? label : $"trunc({label} ÷ {rule.Per})";
                 string sign = rule.Amount < 0 ? " − " : " + ";
                 string term = $"{unit} × {Math.Abs((long)rule.Amount)}";
                 if (rule.Op == EStatOperation.Percent)
@@ -221,6 +244,8 @@ internal sealed class StatGraphNode : VisualElement
         Formula.text = expression;
         Formula.tooltip = expression;
     }
+
+    private string StatLabel(StatDef def) => _session.ShouldUseStatIds ? def.Id : def.Name;
 
     private static string Paint(string value, Color color) => $"<color=#{ColorUtility.ToHtmlStringRGB(color)}>{value}</color>";
 

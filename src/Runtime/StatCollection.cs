@@ -15,6 +15,7 @@ public sealed class StatCollection
     private readonly List<StatModifier>?[] _modifiers;
     private readonly int[] _cachedFinal;
     private readonly bool[] _dirty;
+    private readonly int[] _formulaInputs;
     private bool _hasDirtyStats = true;
 
     public StatRegistry Registry => _registry;
@@ -57,6 +58,12 @@ public sealed class StatCollection
         _modifiers = new List<StatModifier>?[count];
         _cachedFinal = new int[count];
         _dirty = new bool[count];
+        int maxInputs = 0;
+        foreach (StatFormula formula in registry.Formulas)
+        {
+            maxInputs = Math.Max(maxInputs, formula.Inputs.Count);
+        }
+        _formulaInputs = maxInputs == 0 ? Array.Empty<int>() : new int[maxInputs];
         for (int index = 0; index < count; index++)
         {
             _baseValues[index] = registry.GetDefAt(index).DefaultValue;
@@ -295,7 +302,7 @@ public sealed class StatCollection
             StatDef def = _registry.GetDefAt(index);
             StatScalingRule[] rules = _registry.GetScalingsForTarget(index);
             List<StatModifier>? modifiers = _modifiers[index];
-            int value = rules.Length == 0 && modifiers is not { Count: > 0 }
+            int value = rules.Length == 0 && modifiers is not { Count: > 0 } && _registry.GetFormulaAt(index) == null
                 ? Math.Clamp(_baseValues[index], def.MinValue, def.MaxValue ?? int.MaxValue)
                 : Calculate(index, def, rules, modifiers, null);
             _dirty[index] = false;
@@ -318,6 +325,19 @@ public sealed class StatCollection
     private int Calculate(int index, StatDef def, StatScalingRule[] rules, List<StatModifier>? modifiers, StatBreakdown? breakdown)
     {
         var calculation = new SStatCalculation();
+        if (_registry.GetFormulaAt(index) is StatFormula formula)
+        {
+            for (int i = 0; i < formula.Inputs.Count; i++)
+            {
+                _formulaInputs[i] = _cachedFinal[formula.Inputs[i].Index];
+            }
+            int amount = formula.Evaluate(_formulaInputs.AsSpan(0, formula.Inputs.Count));
+            calculation.Add(EStatOperation.Flat, amount);
+            if (breakdown != null)
+            {
+                breakdown.FormulaValue = amount;
+            }
+        }
         foreach (StatScalingRule rule in rules)
         {
             if (rule.GetAmount(_cachedFinal[rule.Source.Index]) is long amount)

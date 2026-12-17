@@ -9,6 +9,7 @@ namespace Lumera.Stats;
 /// </summary>
 public readonly record struct StatTextLabels
 {
+    public bool ShouldUseStatIds { get; init; }
     public string? Base { get; init; }
     public string? Clamped { get; init; }
     public string? DiminishingCoefficient { get; init; }
@@ -59,6 +60,11 @@ public static class StatText
         void AppendStage(EStatOperation op, Int128 result)
         {
             bool found = false;
+            if (op == EStatOperation.Flat && breakdown.FormulaValue is int value)
+            {
+                builder.Append($"{separator}ƒ {FormatAmount(op, value, labels)}");
+                found = true;
+            }
             for (int i = 0; i < breakdown.Contributions.Count; i++)
             {
                 StatContribution entry = breakdown.Contributions[i];
@@ -67,7 +73,7 @@ public static class StatText
                     continue;
                 }
 
-                string name = entry.IsScaling
+                string name = entry.IsScaling && !labels.ShouldUseStatIds
                     ? breakdown.Registry.GetDef(breakdown.Registry.GetKey(entry.Source)).Name
                     : entry.Source;
                 builder.Append($"{(found ? ", " : separator)}{name} {FormatAmount(op, entry.Amount, labels)}");

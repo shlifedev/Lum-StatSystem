@@ -14,12 +14,14 @@ Shared across collections; read-only after `Freeze`.
 | `new StatRegistry(overrideOrder = null)` | Optional comparison of source names to rank `Override` modifiers. |
 | `Register(StatDef)` → `StatKey` | Registers a stat definition. |
 | `AddScaling(source, target, per, amount, op)` | Adds a scaling rule between two stats. |
+| `AddFormula(target, inputs, evaluate, name = null)` | Registers one formula per target. Pass a tuple of two to four keys or a variable-length span. |
 | `Freeze()` | Locks the registry and computes evaluation order. Throws on a cycle. |
 | `IsFrozen`, `Count` | Whether the registry is frozen, and the number of registered stats. |
 | `GetKey(id)`, `TryGetKey(id, out key)` | Looks up a `StatKey` by string ID. |
 | `GetDef(key)` | Returns the `StatDef` for a key. |
 | `OrderedKeys` | All keys in display order (`Order`, then `Id`). |
 | `Scalings` | All scaling rules in registration order. |
+| `Formulas`, `Dependencies` | Registered formulas and the source → target pairs for all scaling rules and formula inputs. |
 | `EvalOrder`, `GetKeyAt(index)` | Evaluation order as indices, and index-to-key lookup. |
 
 ## StatCollection
@@ -44,11 +46,12 @@ Create one per character, item, or unit.
 | `StatDef` | `Id`, `Name`, `Category`, `DefaultValue`, `MinValue`, `MaxValue`, `Order` |
 | `StatModifier` | `Source`, `Stat`, `Op`, `Amount` |
 | `StatScalingRule` | `Source`, `Target`, `Per`, `Amount`, `Op`, `GetAmount(sourceValue)` |
+| `StatFormula` | `Target`, `Inputs`, `Name`, `Evaluate` |
 | `EStatOperation` | `Flat`, `Percent`, `Multiply`, `Diminishing`, `Override`, `Min`, `Max` |
-| `StatBreakdown` | `BaseValue`, `AfterFlat`, `AfterPercent`, `AfterMultiply`, `AfterDiminishing`, `OverrideValue`, `MinValue`, `MaxValue`, `FinalValue`, `Contributions` |
+| `StatBreakdown` | `BaseValue`, `FormulaValue`, `AfterFlat`, `AfterPercent`, `AfterMultiply`, `AfterDiminishing`, `OverrideValue`, `MinValue`, `MaxValue`, `FinalValue`, `Contributions` |
 | `StatContribution` | `Source`, `IsScaling`, `Op`, `Amount` |
 | `StatText` | `FormatAmount`, `FormatBreakdown`, `GetOperationName` |
-| `StatTextLabels` | `Base`, `Clamped`, `DiminishingCoefficient`, `Min`, `Max` |
+| `StatTextLabels` | `ShouldUseStatIds`, `Base`, `Clamped`, `DiminishingCoefficient`, `Min`, `Max` |
 
 ## What it costs
 
@@ -58,14 +61,14 @@ Create one per character, item, or unit.
 | `Get` | The first read evaluates all stats. After changes, a single scan of the evaluation order recalculates only affected stats. Unchanged reads return a cached `int`. |
 | `GetBreakdown`, `CreatePreview` | Allocate objects. Use them for tooltips and menus rather than every frame. |
 
-Final values are `int`. Intermediate steps use wider integers, so large products clamp to the bounds instead of overflowing.
+Final values are `int`. Built-in operations use wider intermediates. In a custom formula, handle overflow before returning the `int` result.
 
 ## Errors
 
 | Situation | Exception |
 | --- | --- |
 | Empty or duplicate ID, `MaxValue` below `MinValue`, `per` ≤ 0, self-scaling, cycle on `Freeze` | `InvalidDataException` |
-| `Register` or `AddScaling` after `Freeze`, or creating a collection from an unfrozen registry | `InvalidOperationException` |
+| `Register`, `AddScaling`, or `AddFormula` after `Freeze`, or creating a collection from an unfrozen registry | `InvalidOperationException` |
 | Key from another registry, empty `Source` | `ArgumentException` |
 | Negative `Diminishing` amount in a modifier (`InvalidDataException` when passed to `AddScaling`) | `ArgumentOutOfRangeException` |
 | `GetKey` with an unknown ID | `InvalidDataException` |

@@ -9,7 +9,7 @@ RPG 게임을 만들다 보면 스탯끼리의 관계가 복잡해질수록 계�
 
 스탯 정의와 연동 규칙을 `StatRegistry`에 한 번만 등록해 두면, 캐릭터나 아이템마다 `StatCollection`을 만들어 각자의 기본값과 수정자를 계산합니다.
 
-![Stat Graph 창을 Sandbox 모드로 연 화면입니다. 왼쪽 목록에 Attributes(Strength, Vitality)와 Combat(Attack, Max HP, HP Regen)이 있고, 캔버스에는 노드 다섯 개가 놓여 있습니다. Strength 10이 Attack(최종값 25)으로, Strength와 Vitality가 Max HP(최종값 165)로, Max HP가 HP Regen(최종값 4)으로 이어지며 각 노드 위에 계산 과정이 표시됩니다.](../../../assets/diagram-overview.svg)
+![Stat Graph 창을 시뮬레이션 모드로 연 화면입니다. 왼쪽 목록에 Attributes(Strength, Vitality)와 Combat(Attack, Max HP, HP Regen)이 있고, 캔버스에는 노드 다섯 개가 놓여 있습니다. Strength 10이 Attack(최종값 25)으로, Strength와 Vitality가 Max HP(최종값 165)로, Max HP가 HP Regen(최종값 4)으로 이어지며 각 노드 위에 계산 과정이 표시됩니다.](../../../assets/diagram-overview.svg)
 
 ```csharp
 using Lumera.Stats;
@@ -44,7 +44,7 @@ hero.Get(atk); // 40
 - `ApplyModifiers`로 장비나 버프 출처(`Source`)별로 수정자를 한 번에 붙이고 교체하고 뺍니다.
 - `CreatePreview`로 원본 컬렉션을 건드리지 않고 장비 교체 전후 수치를 비교합니다.
 - `GetBreakdown`으로 최종값이 나오기까지의 기여 항목과 단계별 결과를 꺼내 툴팁이나 디버그 UI에 씁니다.
-- Unity 에디터의 **Stat Graph** 창에서 스탯 의존 관계를 노드로 보고 **Sandbox** 모드에서 값을 바로 시험해 볼 수 있습니다.
+- Unity 에디터의 **Stat Graph** 창에서 스탯 의존 관계를 노드로 보고 **시뮬레이션** 모드에서 값을 바로 시험해 볼 수 있습니다.
 - `UnityEngine` 참조가 없는 순수 C# 코드라서 Unity 프로젝트와 .NET 서버·도구에서 같은 소스를 그대로 빌드합니다.
 
 ## 다음 단계

@@ -3,10 +3,10 @@
 <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#a0a0a0"/></marker>
 </defs>
 <rect x="0.5" y="0.5" width="789" height="403" rx="6" fill="#2b2b2b" stroke="#232323"/>
-<path d="M174 97 C237.0 97 237.0 121 300 121" fill="none" stroke="#ff878d" stroke-width="2"/>
-<path d="M174 97 C237.0 97 237.0 311 300 311" fill="none" stroke="#ff878d" stroke-width="2"/>
-<path d="M174 327 C237.0 327 237.0 337 300 337" fill="none" stroke="#ffbe77" stroke-width="2"/>
-<path d="M490 308 C538.0 308 538.0 329 586 329" fill="none" stroke="#91c7f5" stroke-width="2"/>
+<path d="M174 97 H237.0 V121 H300" fill="none" stroke="#ff878d" stroke-width="2"/>
+<path d="M174 97 H237.0 V311 H300" fill="none" stroke="#ff878d" stroke-width="2"/>
+<path d="M174 327 H237.0 V337 H300" fill="none" stroke="#ffbe77" stroke-width="2"/>
+<path d="M490 308 H538.0 V329 H586" fill="none" stroke="#91c7f5" stroke-width="2"/>
 <rect x="203.5" y="99" width="67" height="20" rx="3" fill="#2b2b2b" stroke="#ff878d"/><text x="237" y="113" font-size="11" fill="#ff878d" font-weight="700" text-anchor="middle">+2 per 1</text>
 <rect x="200.5" y="194" width="73" height="20" rx="3" fill="#2b2b2b" stroke="#ff878d"/><text x="237" y="208" font-size="11" fill="#ff878d" font-weight="700" text-anchor="middle">+5% per 5</text>
 <rect x="200.5" y="322" width="73" height="20" rx="3" fill="#2b2b2b" stroke="#ffbe77"/><text x="237" y="336" font-size="11" fill="#ffbe77" font-weight="700" text-anchor="middle">+10 per 1</text>
