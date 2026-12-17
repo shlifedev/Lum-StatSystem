@@ -1,47 +1,44 @@
+![전지 하나마다 출력에 10을 더하고 효율 1당 출력을 1%씩 높이는 Stat Graph 화면입니다.](docs/src/assets/stat-graph-power.png)
+
 # Lumera StatSystem
 
-[한국어 문서](https://shlifedev.github.io/Lum-StatSystem/ko/) · [English](README.md)
+[English](README.md) · [한국어 문서](https://shlifedev.github.io/Lum-StatSystem/ko/)
 
-스탯의 연동 순서를 한 번 정하고 인스턴스별로 기본값, 수정자, 계산 결과를 관리한다. Unity에서 선택 기능인 Stat Graph를 켜면 계산과 연동을 확인할 수 있다.
+## 개요
+
+Lumera StatSystem은 Unity와 .NET에서 쓰는 C# 스탯 라이브러리입니다. 스탯끼리 어떻게 영향을 주는지 `StatRegistry`에 한 번 정해 두고, 캐릭터나 아이템마다 `StatCollection`을 만들어 각자의 기본값과 수정자를 관리합니다.
+
+위 그래프에서 출력(**Power**)의 기본값은 50입니다. 전지(**Cells**) 하나마다 10을 더하고, 효율(**Efficiency**)이 20이므로 합계에 20%를 더합니다. 전지가 4개면 출력은 **108**이고, 하나 더 넣으면 **120**이 됩니다.
+
+Unity에서 Play 모드에 들어가지 않고도 이 계산을 해 볼 수 있습니다. **Stat Graph** 창에서 **Sample · Power System**을 고르고 **샌드박스**로 전환한 뒤 **Cells**를 4에서 5로 바꿔 보세요. 원본 데이터는 그대로 두고 그래프에서 결과를 바로 확인할 수 있습니다.
 
 ## 설치
 
-- **Unity 7000.0** — Package Manager의 **Install package from disk**로 [src/package.json](src/package.json)을 선택한다. Git으로 설치할 때는 패키지 하위 경로 `?path=/src`를 사용한다.
-- **asmdef 참조** — 런타임이나 직접 만든 편집기는 별도 심볼 없이 `Lumera.Stats`만 참조하면 된다.
-- **.NET 10** — 전체 저장소의 [Lumera.Stats.csproj](dotnet/Lumera.Stats/Lumera.Stats.csproj)를 참조한다. Unity와 동일한 [런타임 소스](src/Runtime)를 빌드한다.
+### Unity 7000.0 이상
 
-## Stat Graph 켜기 (선택)
+1. **Window > Package Manager**를 엽니다.
+2. **+ > Install package from git URL**을 선택하고 아래 주소를 입력합니다.
 
-기본 설정에서는 Unity가 `Lumera.Stats.Editor`를 컴파일하지 않는다. 심볼은 플랫폼마다 따로 적용된다. **File > Build Profiles**에서 활성 빌드 대상을 확인하고 **Project Settings > Player**에서 같은 플랫폼을 고른다. **Other Settings > Scripting Define Symbols**에 `LUMERA_STATS_EDITOR`를 추가하고 **Apply**를 누른다. 재컴파일이 끝나면 **Tools > Lumera > Stat Graph**를 열고 **Sample · Power System**을 고른다.
-
-[프로젝트 데이터 연결](src/Documentation~/index.ko.md#프로젝트-데이터를-편집기에-연결하기)에 사용할 공급자는 같은 심볼을 조건으로 지정한 Editor 전용 어셈블리에 둔다. 심볼을 제거하면 창과 공급자가 함께 비활성화된다.
-
-## 사용 예시
-
-```csharp
-using Lumera.Stats;
-
-var registry = new StatRegistry();
-StatKey cells = registry.Register(new StatDef { Id = "cells", Name = "전지 수", DefaultValue = 4 });
-StatKey power = registry.Register(new StatDef { Id = "power", Name = "출력", DefaultValue = 50 });
-registry.AddScaling(cells, power, 1, 10, EStatOperation.Flat);
-registry.Freeze();
-
-var values = new StatCollection(registry);
-StatModifier[] upgrades =
-[
-    new StatModifier { Source = "motor", Stat = power, Op = EStatOperation.Multiply, Amount = 20 }
-];
-int current = values.Get(power);
-int projected = values.CreatePreview(upgrades).Get(power);
-values.ApplyModifiers(upgrades);
-StatBreakdown detail = values.GetBreakdown(power);
+```text
+https://github.com/shlifedev/Lum-StatSystem.git?path=/src
 ```
 
-전지 4개의 기여도는 40이다. 출력은 **90**이고 모터를 적용하면 **108**이다. 인스턴스마다 `StatCollection`을 만들고 동결된 `StatRegistry`를 공유한다.
+로컬에 받아 둔 저장소를 쓰려면 **Install package from disk**를 고르고 [src/package.json](src/package.json)을 선택합니다. 스크립트가 어셈블리 정의(`.asmdef`) 안에 있으면 참조 목록에 `Lumera.Stats`를 넣습니다.
+
+#### Stat Graph 창 켜기(선택)
+
+현재 플랫폼의 **Project Settings > Player > Other Settings > Scripting Define Symbols**에 `LUMERA_STATS_EDITOR`를 추가하고 **Apply**를 누릅니다. 재컴파일이 끝나면 **Tools > Lumera > Stat Graph**를 엽니다. 런타임만 쓸 때는 이 심볼이 필요 없습니다.
+
+### .NET 10
+
+저장소를 복제한 뒤 프로젝트에서 [Lumera.Stats.csproj](dotnet/Lumera.Stats/Lumera.Stats.csproj)를 참조합니다. 런타임은 Unity 패키지와 같은 C# 소스를 사용하며 `UnityEngine`에 의존하지 않습니다.
 
 ## 문서
 
-- [Unity 패키지 가이드](src/Documentation~/index.ko.md) — 계산 순서, 수정자, 출처 제거와 편집기 연결 방법.
-- [내장 예제](src/Editor/SampleStatGraphSource.cs) — 전지 수, 효율, 출력, 주행 거리가 연결된 `IStatGraphSource` 예제.
-- [문서 사이트](docs/) — `docs/`에서 `npm ci`와 `npm run dev`를 순서대로 실행한다. 영문은 `/`, 한국어는 `/ko/`에서 연다.
+[한국어 문서](https://shlifedev.github.io/Lum-StatSystem/ko/) · [English documentation](https://shlifedev.github.io/Lum-StatSystem/)
+
+- [빠른 시작](https://shlifedev.github.io/Lum-StatSystem/ko/start/quick-start/) — 힘과 공격력을 연결하고 결과를 읽어 봅니다.
+- [수정자](https://shlifedev.github.io/Lum-StatSystem/ko/guides/modifiers/) — 일곱 가지 연산이 어떤 순서로 적용되는지 살펴봅니다.
+- [미리보기와 계산 내역](https://shlifedev.github.io/Lum-StatSystem/ko/guides/preview/) — 장비를 바꾸기 전에 결과를 미리 보고 최종값이 나온 과정을 따라갑니다.
+- [Stat Graph](https://shlifedev.github.io/Lum-StatSystem/ko/guides/stat-graph/) — [내장 샘플](src/Editor/SampleStatGraphSource.cs)을 열어 보거나 프로젝트의 스탯을 연결합니다.
+- [API 참조](https://shlifedev.github.io/Lum-StatSystem/ko/reference/api/) — 타입과 메서드, 매개변수를 찾아봅니다.

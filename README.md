@@ -1,47 +1,44 @@
+![Stat Graph showing how Cells adds 10 Power per cell and Efficiency adds 1% per point.](docs/src/assets/stat-graph-power.png)
+
 # Lumera StatSystem
 
-[Documentation](https://shlifedev.github.io/Lum-StatSystem/) · [한국어](README.ko.md)
+[한국어](README.ko.md) · [Documentation](https://shlifedev.github.io/Lum-StatSystem/)
 
-Define stat scaling rules once and manage per-instance base values, modifiers, and calculated results. The optional Stat Graph window lets you inspect links and live calculations in Unity.
+## Overview
+
+Lumera StatSystem is a C# library for Unity and .NET. Define how stats affect one another once in a `StatRegistry`, then give each character or item its own `StatCollection` for base values and modifiers.
+
+In the graph above, **Power** starts at 50. Each cell adds 10, and **Efficiency** increases the total by 20%. With four cells, Power is **108**. Add one more cell and it rises to **120**.
+
+You can try this in Unity without entering Play mode. Open **Stat Graph**, select **Sample · Power System**, switch to **Sandbox**, and change **Cells** from 4 to 5. The graph updates immediately and leaves your source data unchanged.
 
 ## Installation
 
-- **Unity 7000.0** — Open Package Manager, choose **Install package from disk**, and select [src/package.json](src/package.json). When installing from a Git URL, append the package subpath `?path=/src`.
-- **Assembly definitions** — Reference `Lumera.Stats` for the runtime or your own editor. No scripting define is required for either.
-- **.NET 10** — Reference [Lumera.Stats.csproj](dotnet/Lumera.Stats/Lumera.Stats.csproj) to build the same [runtime source](src/Runtime) used by Unity.
+### Unity 7000.0 or later
 
-## Enable Stat Graph (optional)
+1. Open **Window > Package Manager**.
+2. Choose **+ > Install package from git URL** and paste the URL below.
 
-Unity skips `Lumera.Stats.Editor` by default. Check the active target in **File > Build Profiles** and select the same platform in **Project Settings > Player**. Symbols are platform-specific. Under **Other Settings > Scripting Define Symbols**, add `LUMERA_STATS_EDITOR` and click **Apply**. After recompilation, open **Tools > Lumera > Stat Graph** and select **Sample · Power System**.
-
-To [connect your own data](src/Documentation~/index.md#connect-project-data-to-the-editor), put the source in an Editor-only assembly with the same define constraint. Remove the symbol to disable the window and its sources together.
-
-## Quick example
-
-```csharp
-using Lumera.Stats;
-
-var registry = new StatRegistry();
-StatKey cells = registry.Register(new StatDef { Id = "cells", Name = "Cells", DefaultValue = 4 });
-StatKey power = registry.Register(new StatDef { Id = "power", Name = "Power", DefaultValue = 50 });
-registry.AddScaling(cells, power, 1, 10, EStatOperation.Flat);
-registry.Freeze();
-
-var values = new StatCollection(registry);
-StatModifier[] upgrades =
-[
-    new StatModifier { Source = "motor", Stat = power, Op = EStatOperation.Multiply, Amount = 20 }
-];
-int current = values.Get(power);
-int projected = values.CreatePreview(upgrades).Get(power);
-values.ApplyModifiers(upgrades);
-StatBreakdown detail = values.GetBreakdown(power);
+```text
+https://github.com/shlifedev/Lum-StatSystem.git?path=/src
 ```
 
-Four cells contribute 40 flat power, so `current` is **90**. Applying the 20% multiplier raises `projected` and `detail.FinalValue` to **108**. Create one `StatCollection` per instance and share the frozen `StatRegistry`.
+For a local clone, choose **Install package from disk** and select [src/package.json](src/package.json). If your scripts use an assembly definition (`.asmdef`), add `Lumera.Stats` to its references.
+
+#### Optional Stat Graph window
+
+Add `LUMERA_STATS_EDITOR` to **Project Settings > Player > Other Settings > Scripting Define Symbols** for your active platform and click **Apply**. After Unity recompiles, open **Tools > Lumera > Stat Graph**. The runtime works without this symbol.
+
+### .NET 10
+
+Clone the repository and reference [Lumera.Stats.csproj](dotnet/Lumera.Stats/Lumera.Stats.csproj) from your project. The runtime uses the same C# source as the Unity package and has no `UnityEngine` dependency.
 
 ## Documentation
 
-- [Unity package guide](src/Documentation~/index.md) — Evaluation order, modifiers, source removal, and Editor graph integration.
-- [Built-in sample](src/Editor/SampleStatGraphSource.cs) — Sample `IStatGraphSource` with cells, efficiency, power, and range.
-- [Documentation site](docs/) — Run `npm ci` and `npm run dev` in `docs/`. Open `/` for English or `/ko/` for Korean.
+[English documentation](https://shlifedev.github.io/Lum-StatSystem/) · [한국어 문서](https://shlifedev.github.io/Lum-StatSystem/ko/)
+
+- [Quick start](https://shlifedev.github.io/Lum-StatSystem/start/quick-start/) — Link Strength to Attack and read the result.
+- [Modifiers](https://shlifedev.github.io/Lum-StatSystem/guides/modifiers/) — See how the seven operations combine and when each one runs.
+- [Previews and breakdowns](https://shlifedev.github.io/Lum-StatSystem/guides/preview/) — Preview an equipment swap and trace the final value.
+- [Stat Graph](https://shlifedev.github.io/Lum-StatSystem/guides/stat-graph/) — Explore the [built-in sample](src/Editor/SampleStatGraphSource.cs) or connect your own data.
+- [API reference](https://shlifedev.github.io/Lum-StatSystem/reference/api/) — Look up types, methods, and parameters.
