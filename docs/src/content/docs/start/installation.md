@@ -14,9 +14,9 @@ Requires **Unity 7000.0** or later.
 https://github.com/shlifedev/Lum-StatSystem.git?path=/src
 ```
 
-Working from a local clone instead? Choose **Install package from disk** and select `src/package.json`.
+Working from a local clone instead? Choose **+ > Install package from disk** and select `src/package.json`.
 
-If your scripts live in an assembly definition, add `Lumera.Stats` to its references:
+If your scripts use an assembly definition (`.asmdef`), add `Lumera.Stats` to its references:
 
 ```json title="MyGame.asmdef"
 {
@@ -25,15 +25,16 @@ If your scripts live in an assembly definition, add `Lumera.Stats` to its refere
 }
 ```
 
-That is the whole setup. The runtime needs no scripting define and no scene object.
+That is all you need. The runtime requires no scripting define symbol and no scene object.
 
 ## .NET
 
-The runtime has no engine dependency, so a server or a console tool can build the exact same source. Reference the project (targets **.NET 10**):
+The runtime has no Unity dependency, so a server or console tool can build the same source. Reference the project (targets **.NET 10**):
 
 ```xml title="MyGame.Server.csproj"
 <ItemGroup>
-  <ProjectReference Include="path/to/Lum-StatSystem/dotnet/Lumera.Stats/Lumera.Stats.csproj" />
+  <ProjectReference
+    Include="path/to/Lum-StatSystem/dotnet/Lumera.Stats/Lumera.Stats.csproj" />
 </ItemGroup>
 ```
 
@@ -43,7 +44,9 @@ The runtime has no engine dependency, so a server or a console tool can build th
 using Lumera.Stats;
 
 var registry = new StatRegistry();
-StatKey hp = registry.Register(new StatDef { Id = "hp", Name = "Max HP", DefaultValue = 50 });
+StatKey hp = registry.Register(
+    new StatDef { Id = "hp", Name = "Max HP", DefaultValue = 50 });
+// Lock the registry and fix evaluation order before creating a StatCollection.
 registry.Freeze();
 
 int value = new StatCollection(registry).Get(hp); // 50
@@ -51,4 +54,4 @@ int value = new StatCollection(registry).Get(hp); // 50
 
 ## Optional: Stat Graph window
 
-The Editor window is compiled only when you ask for it. Add `LUMERA_STATS_EDITOR` to **Project Settings > Player > Scripting Define Symbols**, then follow [Stat Graph](/guides/stat-graph/).
+The Editor window is compiled only when enabled. Add `LUMERA_STATS_EDITOR` to **Project Settings > Player > Other Settings > Scripting Define Symbols**, then see [Stat Graph](/guides/stat-graph/).

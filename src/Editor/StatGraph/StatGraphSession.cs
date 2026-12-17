@@ -31,13 +31,32 @@ internal sealed class StatGraphSession
         public required int Per { get; init; }
         public required int Amount { get; init; }
         public required EStatOperation Op { get; init; }
+
+        internal void Register(StatRegistry registry)
+        {
+            if (Per <= 0)
+            {
+                throw new System.IO.InvalidDataException(StatGraphText.Current.ErrorPerPositive);
+            }
+
+            if (Op == EStatOperation.Diminishing && Amount < 0)
+            {
+                throw new System.IO.InvalidDataException(StatGraphText.Current.ErrorDiminishingNegative);
+            }
+
+            int count = registry.Scalings.Count;
+            registry.AddScaling(registry.GetKey(Source), registry.GetKey(Target), Per, Amount, Op);
+            if (registry.Scalings.Count == count)
+            {
+                throw new System.IO.InvalidDataException(StatGraphText.Current.ErrorNonzeroAmount);
+            }
+        }
     }
 
     private readonly StatGraphData _data;
     private readonly StatRegistry _original;
     private StatRegistry _simulation;
     private List<StatDef> _extra = new();
-    private List<Link> _links = new();
     private readonly Dictionary<string, int> _inputs = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Placement> _layout = new();
     private readonly Dictionary<string, Placement> _simulationLayout = new();
@@ -53,8 +72,6 @@ internal sealed class StatGraphSession
     internal StatRegistry Registry => IsSimulating ? _simulation : _original;
     internal Dictionary<string, Placement> Positions => FocusId != null ? _focusLayout : IsSimulating ? _simulationLayout : _layout;
     internal StatCollection Preview { get; private set; }
-    internal int OriginalRuleCount => _original.Scalings.Count;
-
     internal string FirstId => _original.OrderedKeys.Select(key => _original.GetDef(key).Id).First(_layout.ContainsKey);
 
     internal StatGraphSession(StatGraphData data)
@@ -63,7 +80,7 @@ internal sealed class StatGraphSession
         _original = data.Registry;
         if (_original == null || !_original.IsFrozen || _original.Count == 0)
         {
-            throw new InvalidOperationException("The source must supply a frozen registry with at least one stat.");
+            throw new InvalidOperationException(StatGraphText.Current.ErrorRegistryRequired);
         }
 
         _simulation = _original;
@@ -82,8 +99,13 @@ internal sealed class StatGraphSession
         }
     }
 
+    internal StatScalingRule? GetOriginalRule(int index) =>
+        index < _original.Scalings.Count ? _original.Scalings[index] : null;
+
+    internal StatScalingRule GetSandboxRule(int index) => _simulation.Scalings[index];
+
     internal string CategoryName(string id) =>
-        _data.CategoryNames?.GetValueOrDefault(id) ?? (id.Length == 0 ? "Uncategorized" : id);
+        _data.CategoryNames?.GetValueOrDefault(id) ?? (id.Length == 0 ? StatGraphText.Current.Uncategorized : id);
 
     internal string Id(StatKey key) => Registry.GetDef(key).Id;
     internal StatDef Definition(string id) => Registry.GetDef(Registry.GetKey(id));
@@ -190,14 +212,15 @@ internal sealed class StatGraphSession
     internal void AddStat(StatDef def, Vector2 point)
     {
         List<StatDef> definitions = [.. _extra, def];
-        Commit(definitions, _links);
+        Commit(definitions, CopyLinks());
         PlaceNode(def.Id, point);
     }
 
     internal void DeleteStat(string id)
     {
         List<StatDef> definitions = _extra.Where(d => d.Id != id).ToList();
-        List<Link> links = _links.Where(l => l.Source != id && l.Target != id).ToList();
+        List<Link> links = CopyLinks();
+        links.RemoveAll(l => l.Source == id || l.Target == id);
         Commit(definitions, links);
         _inputs.Remove(id);
         _simulationLayout.Remove(id);
@@ -208,22 +231,37 @@ internal sealed class StatGraphSession
         }
     }
 
+    // Source rules keep their indices, even when multiple rules share both endpoints.
+    // Temporary links follow them. Copy IDs because each candidate owns its keys.
+    private List<Link> CopyLinks() => _simulation.Scalings.Select(rule => new Link
+    {
+        Source = _simulation.GetDef(rule.Source).Id,
+        Target = _simulation.GetDef(rule.Target).Id,
+        Per = rule.Per,
+        Amount = rule.Amount,
+        Op = rule.Op
+    }).ToList();
+
     internal void ChangeLink(int index, Link? link)
     {
-        List<Link> links = [.. _links];
+        List<Link> links = CopyLinks();
         Link? removed = null;
         if (link is not Link next)
         {
-            removed = links[index - OriginalRuleCount];
-            links.RemoveAt(index - OriginalRuleCount);
+            removed = links[index];
+            links.RemoveAt(index);
         }
         else if (index < 0)
         {
             links.Add(next);
         }
+        else if (links[index] == next)
+        {
+            return;
+        }
         else
         {
-            links[index - OriginalRuleCount] = next;
+            links[index] = next;
         }
 
         Commit(_extra, links);
@@ -251,7 +289,6 @@ internal sealed class StatGraphSession
     {
         HasEdits = false;
         _extra.Clear();
-        _links.Clear();
         _simulation = _original;
         _simulationLayout.Clear();
         SetFocus(null);
@@ -304,28 +341,22 @@ internal sealed class StatGraphSession
             candidate.Register(def);
         }
 
-        foreach (StatScalingRule rule in _original.Scalings)
-        {
-            StatKey source = candidate.GetKeyAt(rule.Source.Index);
-            StatKey target = candidate.GetKeyAt(rule.Target.Index);
-            candidate.AddScaling(source, target, rule.Per, rule.Amount, rule.Op);
-        }
-
         foreach (Link link in links)
         {
-            candidate.AddScaling(candidate.GetKey(link.Source), candidate.GetKey(link.Target), link.Per, link.Amount, link.Op);
+            link.Register(candidate);
         }
 
-        if (candidate.Scalings.Count != OriginalRuleCount + links.Count)
+        try
         {
-            throw new System.IO.InvalidDataException("Enter a nonzero amount to create a link with this operation.");
+            candidate.Freeze();
         }
-
-        candidate.Freeze();
+        catch (System.IO.InvalidDataException error)
+        {
+            throw new System.IO.InvalidDataException(StatGraphText.Current.FormatCycleError(error.Message), error);
+        }
         Preview = CreatePreview(candidate);
         HasEdits = true;
         _simulation = candidate;
         _extra = definitions;
-        _links = links;
     }
 }

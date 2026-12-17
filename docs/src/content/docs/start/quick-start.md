@@ -1,11 +1,11 @@
 ---
 title: Quick start
-description: Define two stats, link them, and read the result in five steps.
+description: Register two stats, link them, and read the result in five steps.
 ---
 
-You will build this: **Strength** raises **Attack** by 2 per point.
+Here you will build one rule: **Strength** raises **Attack** by 2 per point.
 
-![Register, AddScaling, and Freeze run once on the StatRegistry. SetBase and Get run per StatCollection. With strength 12, attack is 5 + 12 × 2 = 29.](../../../assets/diagram-lifecycle.svg)
+![Register, AddScaling, and Freeze run once on the StatRegistry. SetBase and Get run per StatCollection. With Strength 12, Attack is 5 + 12 × 2 = 29.](../../../assets/diagram-lifecycle.svg)
 
 ## 1. Register the stats
 
@@ -13,11 +13,13 @@ You will build this: **Strength** raises **Attack** by 2 per point.
 using Lumera.Stats;
 
 var registry = new StatRegistry();
-StatKey str = registry.Register(new StatDef { Id = "str", Name = "Strength", DefaultValue = 10 });
-StatKey atk = registry.Register(new StatDef { Id = "atk", Name = "Attack", DefaultValue = 5 });
+StatKey str = registry.Register(
+    new StatDef { Id = "str", Name = "Strength", DefaultValue = 10 });
+StatKey atk = registry.Register(
+    new StatDef { Id = "atk", Name = "Attack", DefaultValue = 5 });
 ```
 
-`Register` returns a `StatKey`. Keep it — every later call takes the key, not the string ID.
+`Register` returns a `StatKey`. Keep it, because later calls take this key instead of the string ID.
 
 ## 2. Link them
 
@@ -26,13 +28,17 @@ StatKey atk = registry.Register(new StatDef { Id = "atk", Name = "Attack", Defau
 registry.AddScaling(str, atk, per: 1, amount: 2, EStatOperation.Flat);
 ```
 
+`EStatOperation.Flat` adds a plain number. Percentages, multipliers, and bounds are covered in [Modifiers](/guides/modifiers/).
+
 ## 3. Freeze
 
 ```csharp
+// Lock the registry and compute the evaluation order from scaling rules.
+// Any circular dependency throws here instead of failing at runtime.
 registry.Freeze();
 ```
 
-`Freeze` locks the registry and works out the evaluation order. A `StatCollection` only accepts a frozen registry.
+`Freeze()` locks the registry as read-only and topologically sorts all scaling rules once so runtime updates never have to figure out order on the fly. Circular dependencies fail immediately here, and `StatCollection` rejects an unfrozen registry.
 
 ## 4. Create an instance and read
 
@@ -41,10 +47,10 @@ var hero = new StatCollection(registry);
 hero.Get(atk);        // 25 = 5 + 10 × 2
 
 hero.SetBase(str, 12);
-hero.Get(atk);        // 29 — atk follows str automatically
+hero.Get(atk);        // 29 (atk updates with str)
 ```
 
-Create one `StatCollection` per character and share the registry:
+Create one `StatCollection` per character and share the frozen registry:
 
 ```csharp
 var goblin = new StatCollection(registry);
@@ -56,14 +62,17 @@ goblin.Get(atk);      // 13
 
 ```csharp
 hero.SetBase(str, 10);
-hero.ApplyModifiers([new StatModifier { Source = "sword", Stat = atk, Amount = 15 }]);
+hero.ApplyModifiers(
+[
+    new StatModifier { Source = "sword", Stat = atk, Amount = 15 },
+]);
 hero.Get(atk);        // 40 = 5 + 20 + 15
 ```
 
-`Source` is the name you later use to take the sword off again.
+`Op` defaults to `Flat` when omitted. `Source` is the name you pass later to swap or remove the sword's modifier.
 
 ## Next
 
-- [Stats and scaling](/guides/stats/) — every `StatDef` field and how `per` and `amount` work.
-- [Modifiers](/guides/modifiers/) — percentages, multipliers, caps.
-- [Equipment and buffs](/guides/sources/) — replace and remove modifiers by source.
+- [Stats and scaling](/guides/stats/): every `StatDef` field and how `per` and `amount` work.
+- [Modifiers](/guides/modifiers/): percentages, multipliers, diminishing returns, and bounds.
+- [Equipment and buffs](/guides/sources/): replacing and removing modifiers by source.

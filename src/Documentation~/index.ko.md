@@ -39,7 +39,7 @@
 
 1. **Project Settings > Player > Other Settings > Scripting Define Symbols**에서 현재 빌드 대상에 `LUMERA_STATS_EDITOR`를 추가하고 적용한다.
 2. 재컴파일이 끝나면 **Tools > Lumera > Stat Graph**를 열고 왼쪽 상단에서 **Sample · Power System**을 선택한다.
-3. **Simulate**를 켜고 **Cells**를 4에서 5로 바꾼 뒤 Enter를 누른다. **Power**는 108에서 120으로, **Range**는 72에서 80으로 올라간다.
+3. **Sandbox**를 선택하고 **Cells**를 4에서 5로 바꾼 뒤 Enter를 누른다. **Power**는 108에서 120으로, **Range**는 72에서 80으로 올라간다.
 
 프로젝트 공급자는 별도 Editor 전용 어셈블리에 둔다. `Lumera.Stats`와 `Lumera.Stats.Editor`를 참조하고 **Define Constraints**에 `LUMERA_STATS_EDITOR`를 추가한다. 심볼을 제거하면 그래프와 공급자가 함께 제외된다. 다른 편집기 도구는 별도 어셈블리에 둔다.
 
@@ -69,5 +69,8 @@ public sealed class FlightStatsSource : IStatGraphSource
 
 - `Registry`는 동결되어 있어야 하며 스탯이 하나 이상 등록되어 있어야 한다. `BaseValues`는 ID별 시뮬레이션 초기값, `CategoryNames`는 분류별 표시 이름을 선택적으로 지정한다.
 - 사이드바에서 스탯을 선택하면 직접 연결된 입력과 출력이 보인다. **Inputs**와 **Outputs** 버튼으로 간접 연결을 추적한다.
-- **Simulate**를 켜고 빈 곳을 우클릭해 노드를 추가한다. `+` 포트를 다른 노드로 끌어 임시 연동을 만든다. 계수 버튼을 클릭해 편집하고 우클릭으로 삭제한다.
-- 원본은 읽기 전용이다. 임시 정의를 별도 레지스트리에서 동결할 수 있어야 반영한다. **Simulate**를 껐다 켜도 편집은 유지된다. 원본 전환, **Reload**, **Reset**, 창 닫기, 스크립트 리로드 시 임시 편집이 사라진다.
+- **→ Horizontal** 또는 **↓ Vertical**을 누르면 배치 방향이 바뀐다. 버튼에는 현재 방향이 표시된다.
+- 두 모드 모두 기존 연결을 클릭해 **Per**, **Amount**, **Operation**을 수정할 수 있다. **Original**에서 **Apply in Sandbox**를 누르면 수정한 사본이 열린다. 해당 규칙만 되돌리려면 **Use Original**을 누른 뒤 적용한다.
+- **Example**에서 입력 스탯과 대상 기본값을 바꾸면 이 연결 하나의 계산식이 갱신된다. **Apply in Sandbox**를 눌러도 그래프에는 규칙만 반영되며 예시 입력값은 반영되지 않는다.
+- **Sandbox**에서 빈 곳을 우클릭해 노드를 추가한다. `+` 포트를 다른 노드로 끌어 임시 연동을 만든다. 계수 버튼을 클릭해 편집하고 우클릭으로 삭제한다.
+- 원본은 읽기 전용이다. 임시 정의를 별도 레지스트리에서 동결할 수 있어야 반영한다. **Original**과 **Sandbox**를 오가도 임시 편집은 유지된다. 원본 전환, **Reload**, **Reset**, 창 닫기, 스크립트 리로드 시 임시 편집이 사라진다.

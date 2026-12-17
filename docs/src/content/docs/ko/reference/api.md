@@ -1,0 +1,71 @@
+---
+title: API 한눈에 보기
+description: Lumera.Stats의 주요 공개 타입과 멤버, 호출 비용, 예외를 한 페이지에 모았습니다.
+---
+
+런타임 타입은 `Lumera.Stats` 네임스페이스에, 에디터 타입은 `Lumera.Stats.Editor` 네임스페이스에 있습니다.
+
+## StatRegistry
+
+여러 컬렉션이 같이 쓰며 `Freeze` 후에는 읽기 전용이 됩니다.
+
+| 멤버 | 하는 일 |
+| --- | --- |
+| `new StatRegistry(overrideOrder = null)` | `Override` 수정자의 우선순위를 정하는 출처 비교 함수입니다(선택). |
+| `Register(StatDef)` → `StatKey` | 스탯 정의를 등록합니다. |
+| `AddScaling(source, target, per, amount, op)` | 두 스탯 사이에 연동 규칙을 추가합니다. |
+| `Freeze()` | 레지스트리를 잠그고 계산 순서를 정합니다. 순환이 있으면 예외가 납니다. |
+| `IsFrozen`, `Count` | 동결 여부와 등록된 스탯 개수입니다. |
+| `GetKey(id)`, `TryGetKey(id, out key)` | 문자열 ID로 `StatKey`를 찾습니다. |
+| `GetDef(key)` | 키에 해당하는 `StatDef`를 돌려줍니다. |
+| `OrderedKeys` | 표시 순서대로 정렬된 모든 키입니다(`Order`, 같으면 `Id` 순). |
+| `Scalings` | 등록 순서대로 나열된 모든 연동 규칙입니다. |
+| `EvalOrder`, `GetKeyAt(index)` | 인덱스 기준의 계산 순서와 인덱스로 키를 얻는 메서드입니다. |
+
+## StatCollection
+
+캐릭터·아이템·유닛마다 하나씩 만듭니다.
+
+| 멤버 | 하는 일 |
+| --- | --- |
+| `new StatCollection(registry)` | 모든 스탯을 각자의 `DefaultValue`로 초기화합니다. |
+| `Get(key)` → `int` | 스탯의 최종값을 돌려줍니다. |
+| `GetBase(key)`, `SetBase(key, value)` | 스탯의 기본값을 읽거나 바꿉니다. |
+| `ApplyModifiers(modifiers, removeSource = null)` → `bool` | 지정한 출처를 뺀 뒤 수정자를 적용합니다. 바뀐 내용이 있으면 `true`가 나옵니다. |
+| `GetModifier(source, key, op)` → `int?` | 슬롯 하나의 수치를 돌려줍니다. 비어 있으면 `null`입니다. |
+| `Modifiers` | 지금 적용 중인 모든 수정자를 열거합니다. |
+| `CreatePreview(modifiers, removeSource = null)` | 변경 내용을 적용한 독립 복사본을 만듭니다. |
+| `GetBreakdown(key)` → `StatBreakdown` | 스탯 하나의 단계별 값과 기여 항목을 돌려줍니다. |
+
+## 데이터 타입
+
+| 타입 | 멤버 |
+| --- | --- |
+| `StatDef` | `Id`, `Name`, `Category`, `DefaultValue`, `MinValue`, `MaxValue`, `Order` |
+| `StatModifier` | `Source`, `Stat`, `Op`, `Amount` |
+| `StatScalingRule` | `Source`, `Target`, `Per`, `Amount`, `Op`, `GetAmount(sourceValue)` |
+| `EStatOperation` | `Flat`, `Percent`, `Multiply`, `Diminishing`, `Override`, `Min`, `Max` |
+| `StatBreakdown` | `BaseValue`, `AfterFlat`, `AfterPercent`, `AfterMultiply`, `AfterDiminishing`, `OverrideValue`, `MinValue`, `MaxValue`, `FinalValue`, `Contributions` |
+| `StatContribution` | `Source`, `IsScaling`, `Op`, `Amount` |
+| `StatText` | `FormatAmount`, `FormatBreakdown`, `GetOperationName` |
+| `StatTextLabels` | `Base`, `Clamped`, `DiminishingCoefficient`, `Min`, `Max` |
+
+## 호출 비용
+
+| 호출 | 비용 |
+| --- | --- |
+| `SetBase`, `ApplyModifiers` | 바뀐 내용만 저장하고 재계산은 다음 `Get`까지 미룹니다. 자주 불러도 부담이 적습니다. |
+| `Get` | 값이 바뀐 뒤 첫 조회에서 **모든** 스탯을 한 번 계산합니다. 그다음부터는 캐시된 `int`를 바로 돌려줍니다. |
+| `GetBreakdown`, `CreatePreview` | 객체를 새로 할당합니다. 매 프레임 부르지 말고 툴팁이나 메뉴에서 쓰세요. |
+
+최종값은 `int`입니다. 중간 단계는 더 넓은 정수로 계산해서 큰 곱셈이 생겨도 오버플로 대신 하한·상한에 맞춰 잘립니다.
+
+## 예외
+
+| 상황 | 예외 |
+| --- | --- |
+| 빈 ID나 중복 ID, `MinValue`보다 작은 `MaxValue`, `per` ≤ 0, 자기 자신 연동, `Freeze` 시 순환 | `InvalidDataException` |
+| `Freeze` 후 `Register`·`AddScaling` 호출, 동결하지 않은 레지스트리로 컬렉션 생성 | `InvalidOperationException` |
+| 다른 레지스트리의 키, 빈 `Source` | `ArgumentException` |
+| 수정자에 음수 `Diminishing` 수치 지정(`AddScaling`에 넘기면 `InvalidDataException`) | `ArgumentOutOfRangeException` |
+| 등록되지 않은 ID로 `GetKey` 호출 | `InvalidDataException` |

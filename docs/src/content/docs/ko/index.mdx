@@ -1,0 +1,57 @@
+---
+title: Lumera StatSystem
+description: C#과 Unity에서 쓰는 정수 스탯 라이브러리입니다. 스탯 연동, 장비와 버프 수정자, 미리보기, 계산 내역을 지원합니다.
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+RPG 게임을 만들다 보면 스탯끼리의 관계가 복잡해질수록 계산 순서를 관리하기 힘들고, 스탯끼리의 의존 관계를 알아차리기도 어려워집니다. `Lumera StatSystem`을 사용하면 이런 복잡성을 근본적으로 해결해 줍니다.
+
+스탯 정의와 연동 규칙을 `StatRegistry`에 한 번만 등록해 두면, 캐릭터나 아이템마다 `StatCollection`을 만들어 각자의 기본값과 수정자를 계산합니다.
+
+![Stat Graph 창을 Sandbox 모드로 연 화면입니다. 왼쪽 목록에 Attributes(Strength, Vitality)와 Combat(Attack, Max HP, HP Regen)이 있고, 캔버스에는 노드 다섯 개가 놓여 있습니다. Strength 10이 Attack(최종값 25)으로, Strength와 Vitality가 Max HP(최종값 165)로, Max HP가 HP Regen(최종값 4)으로 이어지며 각 노드 위에 계산 과정이 표시됩니다.](../../../assets/diagram-overview.svg)
+
+```csharp
+using Lumera.Stats;
+
+// 1. 스탯과 연동 규칙을 한 번만 등록합니다.
+var registry = new StatRegistry();
+StatKey str = registry.Register(
+    new StatDef { Id = "str", Name = "Strength", DefaultValue = 10 });
+StatKey atk = registry.Register(
+    new StatDef { Id = "atk", Name = "Attack", DefaultValue = 5 });
+// str 1당 atk +2
+registry.AddScaling(str, atk, per: 1, amount: 2, EStatOperation.Flat);
+// 의존 관계를 위상 정렬해 계산 순서를 고정하고, 순환을 검사한 뒤 읽기 전용으로 잠급니다.
+registry.Freeze();
+
+// 2. 캐릭터마다 따로 컬렉션을 만듭니다.
+var hero = new StatCollection(registry);
+hero.Get(atk); // 25 = 5 + 10 × 2
+
+// 3. 장비 같은 수정자를 붙입니다.
+hero.ApplyModifiers(
+[
+    new StatModifier { Source = "sword", Stat = atk, Amount = 15 },
+]);
+hero.Get(atk); // 40
+```
+
+## 핵심 기능
+
+- `StatRegistry.AddScaling`으로 스탯 사이의 연동 규칙을 선언하면 `Freeze()`가 계산 순서를 자동으로 정렬하고 순환 의존성을 잡아냅니다.
+- `Flat`, `Percent`, `Multiply`, `Diminishing`, `Override`, `Min`, `Max` 연산 7종을 추가 순서와 무관하게 항상 같은 단계로 계산합니다.
+- `ApplyModifiers`로 장비나 버프 출처(`Source`)별로 수정자를 한 번에 붙이고 교체하고 뺍니다.
+- `CreatePreview`로 원본 컬렉션을 건드리지 않고 장비 교체 전후 수치를 비교합니다.
+- `GetBreakdown`으로 최종값이 나오기까지의 기여 항목과 단계별 결과를 꺼내 툴팁이나 디버그 UI에 씁니다.
+- Unity 에디터의 **Stat Graph** 창에서 스탯 의존 관계를 노드로 보고 **Sandbox** 모드에서 값을 바로 시험해 볼 수 있습니다.
+- `UnityEngine` 참조가 없는 순수 C# 코드라서 Unity 프로젝트와 .NET 서버·도구에서 같은 소스를 그대로 빌드합니다.
+
+## 다음 단계
+
+<CardGrid>
+  <LinkCard title="설치" href="/ko/start/installation/" description="Unity 패키지를 추가하거나 .NET 프로젝트에서 참조하는 방법입니다." />
+  <LinkCard title="빠른 시작" href="/ko/start/quick-start/" description="스탯 두 개를 등록하고 연동한 뒤 수정자를 붙여 봅니다." />
+  <LinkCard title="수정자" href="/ko/guides/modifiers/" description="연산 7종의 계산 방식과 적용 순서입니다." />
+  <LinkCard title="Stat Graph" href="/ko/guides/stat-graph/" description="Unity 에디터에서 스탯 연동을 보고 값을 바꿔 봅니다." />
+</CardGrid>

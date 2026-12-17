@@ -3,20 +3,25 @@
     <ui:VisualElement name="stat-graph" class="graph">
         <ui:VisualElement class="bar row">
             <ui:Button name="list" text="Stats" class="tool" tooltip="Show or hide the stat list" />
-            <ui:Toggle name="simulate" text="Simulate" tooltip="Simulated values and temporary links apply only to this window." />
+            <ui:VisualElement name="mode" class="segment row">
+                <ui:Button name="original" text="Original" class="tool" tooltip="View the read-only source. Sandbox changes are kept." />
+                <ui:Button name="sandbox" text="Sandbox" class="tool" tooltip="Try values, stats and links in this window without changing the source." />
+            </ui:VisualElement>
             <ui:Button name="reset" text="Reset" class="tool" />
             <ui:VisualElement class="spacer" />
             <ui:Button name="order" text="Order" class="tool" tooltip="Show evaluation order" />
-            <ui:VisualElement class="segment row">
-                <ui:Button name="horizontal" text="→ Horizontal" class="tool" tooltip="Arrange nodes from left to right" />
-                <ui:Button name="vertical" text="↓ Vertical" class="tool" tooltip="Arrange nodes from top to bottom" />
-            </ui:VisualElement>
+            <ui:Button name="direction" text="→ Horizontal" class="tool" />
             <ui:Button name="arrange" text="Arrange" class="tool" />
             <ui:Button name="zoom-out" text="−" class="tool step" tooltip="Zoom out" />
             <ui:Button name="zoom" text="100%" class="tool" tooltip="Reset zoom" />
             <ui:Button name="zoom-in" text="+" class="tool step" tooltip="Zoom in" />
             <ui:Button name="fit" text="Fit" class="tool" tooltip="Fit all nodes in the window (F)" />
             <ui:Button name="reload" text="Reload" class="tool" tooltip="Reload stat definitions from the selected source." />
+            <ui:Button name="language" class="tool" />
+        </ui:VisualElement>
+        <ui:VisualElement name="sandbox-notice" class="row">
+            <ui:Label name="notice-title" text="Simulation only" class="notice-title" />
+            <ui:Label name="notice-body" text="Changes stay in this window and never modify the source data." class="notice-body" />
         </ui:VisualElement>
         <ui:VisualElement class="body">
             <ui:VisualElement name="sidebar">

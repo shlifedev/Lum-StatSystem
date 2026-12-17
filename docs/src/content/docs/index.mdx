@@ -1,47 +1,57 @@
 ---
 title: Lumera StatSystem
-description: Integer game stats for C# and Unity — stats that feed each other, modifiers from gear and buffs, previews, and breakdowns.
+description: Integer game stats for C# and Unity with stat scaling, modifiers, previews, and breakdowns.
 ---
 
 import { CardGrid, LinkCard } from '@astrojs/starlight/components';
 
-Lumera StatSystem calculates game stats. You describe the stats and how they feed each other **once**, then every character, monster, or item gets its own values and modifiers on top.
+As an RPG grows and stats depend on one another, managing calculation order and tracing stat dependencies gets hard fast. `Lumera StatSystem` solves that complexity at the root.
 
-![One frozen StatRegistry holds the definitions and the scaling rule. Two StatCollections share it: the hero reads attack 40, the goblin reads 13.](../../assets/diagram-overview.svg)
+Define your stats and scaling rules once in a `StatRegistry`, then give each character or item a `StatCollection` for its own base values and modifiers.
+
+![Stat Graph window open in Sandbox mode. The sidebar lists Attributes (Strength, Vitality) and Combat (Attack, Max HP, HP Regen). Five nodes on the canvas show Strength 10 feeding Attack (final 25), Strength and Vitality feeding Max HP (final 165), and Max HP feeding HP Regen (final 4), with the calculation formula above each derived node.](../../assets/diagram-overview.svg)
 
 ```csharp
 using Lumera.Stats;
 
-// 1. Describe the stats once.
+// 1. Define the stats once.
 var registry = new StatRegistry();
-StatKey str = registry.Register(new StatDef { Id = "str", Name = "Strength", DefaultValue = 10 });
-StatKey atk = registry.Register(new StatDef { Id = "atk", Name = "Attack", DefaultValue = 5 });
-registry.AddScaling(str, atk, per: 1, amount: 2, EStatOperation.Flat); // +2 atk per 1 str
+StatKey str = registry.Register(
+    new StatDef { Id = "str", Name = "Strength", DefaultValue = 10 });
+StatKey atk = registry.Register(
+    new StatDef { Id = "atk", Name = "Attack", DefaultValue = 5 });
+// atk +2 per str
+registry.AddScaling(str, atk, per: 1, amount: 2, EStatOperation.Flat);
+// Locks the registry, fixes the evaluation order, and rejects cycles.
 registry.Freeze();
 
 // 2. Give each instance its own values.
 var hero = new StatCollection(registry);
 hero.Get(atk); // 25 = 5 + 10 × 2
 
-// 3. Layer modifiers on top.
-hero.ApplyModifiers([new StatModifier { Source = "sword", Stat = atk, Amount = 15 }]);
+// 3. Apply modifiers on top.
+hero.ApplyModifiers(
+[
+    new StatModifier { Source = "sword", Stat = atk, Amount = 15 },
+]);
 hero.Get(atk); // 40
 ```
 
-## What you get
+## Core features
 
-- **Linked stats** — `str` raises `atk`, `atk` raises `crit`. Change one value and everything downstream follows.
-- **Seven operations in a fixed order** — `Flat`, `Percent`, `Multiply`, `Diminishing`, `Override`, `Min`, `Max`.
-- **Modifiers grouped by source** — unequip a sword or end a buff with one call.
-- **Preview** — ask "what if I equip this?" without touching the real values.
-- **Breakdown** — ask "why is this 72?" and get every contribution and stage.
-- **Plain C#** — no `UnityEngine` reference. The same source runs in Unity and in .NET.
+- Declare scaling rules with `StatRegistry.AddScaling`, and `Freeze()` sorts the evaluation order automatically and rejects cycles.
+- Evaluate seven operations (`Flat`, `Percent`, `Multiply`, `Diminishing`, `Override`, `Min`, `Max`) in a fixed order regardless of when each modifier was added.
+- Add, swap, or remove all modifiers from an item or buff source in one `ApplyModifiers` call.
+- Compare gear swaps without touching live values using `CreatePreview`.
+- Inspect every contribution and calculation stage with `GetBreakdown` for tooltips or debug views.
+- Visualize stat dependencies and test values in **Sandbox** mode inside the Unity Editor **Stat Graph** window.
+- Plain C# with no `UnityEngine` dependency, so the same source builds in Unity and in .NET servers or tools.
 
 ## Where to go next
 
 <CardGrid>
-  <LinkCard title="Installation" href="/start/installation/" description="Add the package to Unity or reference it from .NET." />
-  <LinkCard title="Quick start" href="/start/quick-start/" description="Five steps from an empty file to a working stat." />
+  <LinkCard title="Installation" href="/start/installation/" description="Install the Unity package or reference the .NET project." />
+  <LinkCard title="Quick start" href="/start/quick-start/" description="Register two stats, link them, and add a modifier in five steps." />
   <LinkCard title="Modifiers" href="/guides/modifiers/" description="The seven operations and the order they run in." />
-  <LinkCard title="Stat Graph" href="/guides/stat-graph/" description="Inspect links and try values in the Unity Editor." />
+  <LinkCard title="Stat Graph" href="/guides/stat-graph/" description="Inspect scaling rules and test values in the Unity Editor." />
 </CardGrid>

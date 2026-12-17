@@ -26,6 +26,10 @@ public sealed class StatGraphWindow : EditorWindow
     private ToolbarSearchField _search = null!;
     private string _selected = "";
     private PopupField<IStatGraphSource> _source = null!;
+    private Button _language = null!;
+    private StatGraphFlagIcon _flag = null!;
+    private string? _loadError;
+    private bool _loadErrorRegistryInvalid;
     private Action? _accept;
     private Action? _delete;
 
@@ -34,7 +38,6 @@ public sealed class StatGraphWindow : EditorWindow
 
     private void CreateGUI()
     {
-        titleContent = new GUIContent("Stat Graph");
         minSize = new Vector2(680, 420);
         rootVisualElement.Clear();
         AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(LAYOUT).CloneTree(rootVisualElement);
@@ -42,12 +45,21 @@ public sealed class StatGraphWindow : EditorWindow
         _shade = _root.Q("shade");
         _form = _root.Q<ScrollView>("form");
         _search = _root.Q<ToolbarSearchField>("search");
+        _language = _root.Q<Button>("language");
+        _flag = new StatGraphFlagIcon();
+        _language.Add(_flag);
+        _language.clicked += OpenLanguageMenu;
         _canvas = new StatGraphCanvas(this);
         _root.Q("viewport").Add(_canvas);
         _search.RegisterValueChangedCallback(_ => PopulateList());
         _root.Q<Button>("overview").clicked += () => Browse(null);
-        _root.Q<Button>("horizontal").clicked += () => SetDirection(false);
-        _root.Q<Button>("vertical").clicked += () => SetDirection(true);
+        _root.Q<Button>("original").clicked += () => SetMode(false);
+        _root.Q<Button>("sandbox").clicked += () => SetMode(true);
+        _root.Q<Button>("direction").clicked += () =>
+        {
+            _session.IsVertical = !_session.IsVertical;
+            Refresh(true);
+        };
         _root.Q<Button>("incoming").clicked += () => Trace(EScope.Incoming);
         _root.Q<Button>("outgoing").clicked += () => Trace(EScope.Outgoing);
         _root.Q<Button>("list").clicked += () =>
@@ -61,18 +73,21 @@ public sealed class StatGraphWindow : EditorWindow
         _root.Q<Button>("fit").clicked += _canvas.Fit;
         _root.Q<Button>("arrange").clicked += _canvas.Arrange;
         _root.Q<Button>("order").clicked += ShowOrder;
-        _root.Q<Button>("reload").clicked += () => Confirm("Reload Definitions", "Discard temporary changes and reload the selected source?", () => TryLoad());
-        _root.Q<Button>("reset").clicked += () => Confirm("Reset Simulation", "Remove temporary stats and links and restore the starting values?", () =>
+        _root.Q<Button>("reload").clicked += () =>
         {
-            _session.Reset();
-            _selected = _session.FirstId;
-            Refresh(true);
-        });
-        _root.Q<Toggle>("simulate").RegisterValueChangedCallback(evt =>
+            StatGraphText text = StatGraphText.Current;
+            Confirm(text.ReloadTitle, text.ReloadMessage, () => TryLoad());
+        };
+        _root.Q<Button>("reset").clicked += () =>
         {
-            _session.SetMode(evt.newValue);
-            Browse(_session.FocusId, _session.Scope);
-        });
+            StatGraphText text = StatGraphText.Current;
+            Confirm(text.ResetTitle, text.ResetMessage, () =>
+            {
+                _session.Reset();
+                _selected = _session.FirstId;
+                Refresh(true);
+            });
+        };
         _root.Q<Button>("apply").clicked += () => Apply(_accept);
         _root.Q<Button>("delete").clicked += () => Apply(_delete);
         _root.Q<Button>("cancel").clicked += CloseDialog;
@@ -105,14 +120,14 @@ public sealed class StatGraphWindow : EditorWindow
         sources.Add(new SampleStatGraphSource());
         _source = new PopupField<IStatGraphSource>(sources, 0, static item => item.Name, static item => item.Name)
         {
-            name = "source",
-            tooltip = "Select a source. Switching sources discards temporary changes."
+            name = "source"
         };
         _root.Q("sidebar").Insert(0, _source);
         _source.RegisterValueChangedCallback(evt =>
         {
+            StatGraphText text = StatGraphText.Current;
             if (_session != null && _session.HasEdits &&
-                !EditorUtility.DisplayDialog("Switch Source", "Discard temporary changes and load the new source?", "Switch", "Cancel"))
+                !EditorUtility.DisplayDialog(text.SwitchSourceTitle, text.SwitchSourceMessage, text.SwitchSourceConfirm, text.CancelButton))
             {
                 _source.SetValueWithoutNotify(evt.previousValue);
                 return;
@@ -123,7 +138,83 @@ public sealed class StatGraphWindow : EditorWindow
                 _source.SetValueWithoutNotify(evt.previousValue);
             }
         });
+        ApplyLocalization();
         TryLoad();
+    }
+
+    private void OpenLanguageMenu()
+    {
+        EStatGraphLanguage current = StatGraphPreferences.instance.Language;
+        var menu = new GenericMenu();
+        foreach ((EStatGraphLanguage language, string autonym) in StatGraphText.GetLanguages())
+        {
+            EStatGraphLanguage choice = language;
+            menu.AddItem(new GUIContent(autonym), choice == current, () => SetLanguage(choice));
+        }
+        menu.DropDown(_language.worldBound);
+    }
+
+    private void SetLanguage(EStatGraphLanguage language)
+    {
+        if (StatGraphPreferences.instance.Language == language)
+        {
+            return;
+        }
+
+        StatGraphPreferences.instance.Language = language;
+        ApplyLocalization();
+        if (_session != null)
+        {
+            Refresh(false);
+        }
+        else if (_loadError != null)
+        {
+            StatGraphText text = StatGraphText.Current;
+            string detail = _loadErrorRegistryInvalid ? text.ErrorRegistryRequired : _loadError;
+            Status(string.Format(text.LoadErrorFormat, detail));
+        }
+    }
+
+    private void ApplyLocalization()
+    {
+        EStatGraphLanguage language = StatGraphPreferences.instance.Language;
+        StatGraphText text = StatGraphText.Current;
+        titleContent = new GUIContent(text.WindowTitle);
+        _flag.SetLanguage(language);
+        _language.tooltip = text.LanguageTooltip;
+
+        SetButton("list", text.StatsButton, text.StatsTooltip);
+        SetButton("original", text.OriginalButton, text.OriginalTooltip);
+        SetButton("sandbox", text.SandboxButton, text.SandboxTooltip);
+        _root.Q<Button>("reset").text = text.ResetButton;
+        SetButton("order", text.OrderButton, text.OrderTooltip);
+        _root.Q<Button>("arrange").text = text.ArrangeButton;
+        _root.Q<Button>("zoom-out").tooltip = text.ZoomOutTooltip;
+        _root.Q<Button>("zoom").tooltip = text.ZoomResetTooltip;
+        _root.Q<Button>("zoom-in").tooltip = text.ZoomInTooltip;
+        SetButton("fit", text.FitButton, text.FitTooltip);
+        SetButton("reload", text.ReloadButton, text.ReloadTooltip);
+
+        _root.Q<Label>("notice-title").text = text.NoticeTitle;
+        _root.Q<Label>("notice-body").text = text.NoticeBody;
+
+        _source.tooltip = text.SourceTooltip;
+        SetButton("overview", text.Overview, text.OverviewTooltip);
+
+        _root.Q<Button>("delete").text = text.DeleteButton;
+        _root.Q<Button>("cancel").text = text.CancelButton;
+
+        if (_session == null)
+        {
+            SetButton("direction", text.HorizontalButton, text.SwitchToVerticalTooltip);
+        }
+    }
+
+    private void SetButton(string name, string label, string tooltip)
+    {
+        Button button = _root.Q<Button>(name);
+        button.text = label;
+        button.tooltip = tooltip;
     }
 
     private bool TryLoad()
@@ -135,7 +226,10 @@ public sealed class StatGraphWindow : EditorWindow
         }
         catch (Exception ex)
         {
-            Status($"Could not load stat definitions. {ex.Message}");
+            StatGraphText text = StatGraphText.Current;
+            _loadError = ex.Message;
+            _loadErrorRegistryInvalid = ex.Message == text.ErrorRegistryRequired;
+            Status(string.Format(text.LoadErrorFormat, ex.Message));
             if (_session == null)
             {
                 SetDataEnabled(false);
@@ -144,10 +238,11 @@ public sealed class StatGraphWindow : EditorWindow
             return false;
         }
 
+        _loadError = null;
+        _loadErrorRegistryInvalid = false;
         SetDataEnabled(true);
         _search.SetValueWithoutNotify("");
         _selected = _session.FirstId;
-        _root.Q<Toggle>("simulate").SetValueWithoutNotify(false);
         Refresh(true);
         return true;
     }
@@ -162,18 +257,19 @@ public sealed class StatGraphWindow : EditorWindow
         _root.Q("viewport").SetEnabled(enabled);
         foreach (VisualElement child in _root.Q(className: "bar").Children())
         {
-            child.SetEnabled(enabled || child.name is "reload" or "list");
+            child.SetEnabled(enabled || child.name is "reload" or "list" or "language");
         }
     }
 
-    private void SetDirection(bool vertical)
+    private void SetMode(bool sandbox)
     {
-        if (_session.IsVertical == vertical)
+        if (_session.IsSimulating == sandbox)
         {
             return;
         }
-        _session.IsVertical = vertical;
-        Refresh(true);
+
+        _session.SetMode(sandbox);
+        Browse(_session.FocusId, _session.Scope);
     }
 
     private void Trace(EScope scope)
@@ -199,8 +295,13 @@ public sealed class StatGraphWindow : EditorWindow
             _selected = _session.FocusId ?? _session.Positions.Keys.First();
         }
         Show(_root.Q("reset"), _session.IsSimulating);
-        _root.Q("horizontal").EnableInClassList("selected", !_session.IsVertical);
-        _root.Q("vertical").EnableInClassList("selected", _session.IsVertical);
+        Show(_root.Q("sandbox-notice"), _session.IsSimulating);
+        _root.Q("original").EnableInClassList("selected", !_session.IsSimulating);
+        _root.Q("sandbox").EnableInClassList("selected", _session.IsSimulating);
+        StatGraphText text = StatGraphText.Current;
+        Button direction = _root.Q<Button>("direction");
+        direction.text = _session.IsVertical ? text.VerticalButton : text.HorizontalButton;
+        direction.tooltip = _session.IsVertical ? text.SwitchToHorizontalTooltip : text.SwitchToVerticalTooltip;
         _canvas.Rebuild(_session, fit);
         PopulateList();
         RestoreStatus();
@@ -211,24 +312,28 @@ public sealed class StatGraphWindow : EditorWindow
 
     private void RestoreStatus()
     {
-        string scope = "Overview";
+        StatGraphText text = StatGraphText.Current;
+        string scope = text.Overview;
         if (_session.FocusId is string id)
         {
             string name = _session.Definition(id).Name;
             scope = _session.Scope switch
             {
-                EScope.Incoming => $"{name} · Direct and indirect inputs",
-                EScope.Outgoing => $"{name} · Direct and indirect outputs",
-                _ => _session.Positions.Count == 1 ? $"{name} · No linked stats" : $"{name} · Direct links"
+                EScope.Incoming => string.Format(text.ScopeIncomingFormat, name),
+                EScope.Outgoing => string.Format(text.ScopeOutgoingFormat, name),
+                _ => _session.Positions.Count == 1
+                    ? string.Format(text.ScopeNoLinksFormat, name)
+                    : string.Format(text.ScopeDirectLinksFormat, name)
             };
         }
         Status(_session.IsSimulating
-            ? $"{scope}  ·  Right-click to add a node  ·  Drag + to link  ·  Right-click a dashed link to delete it"
-            : $"{scope}  ·  {_source.value.Name}  ·  Read-only");
+            ? string.Format(text.StatusSandboxFormat, scope)
+            : string.Format(text.StatusReadOnlyFormat, scope, _source.value.Name));
     }
 
     private void PopulateList()
     {
+        StatGraphText text = StatGraphText.Current;
         ScrollView list = _root.Q<ScrollView>("stats");
         _root.Q("overview").EnableInClassList("selected", _session.FocusId == null);
         list.Clear();
@@ -246,8 +351,8 @@ public sealed class StatGraphWindow : EditorWindow
                 var row = new Button(() => Browse(def.Id))
                 {
                     name = $"browse-{def.Id}",
-                    text = (_session.IsTemporary(def.Id) ? "Temp · " : "") + def.Name,
-                    tooltip = $"{def.Id} · Show direct links",
+                    text = (_session.IsTemporary(def.Id) ? text.TempPrefix : "") + def.Name,
+                    tooltip = string.Format(text.ShowDirectLinksTooltipFormat, def.Id),
                     enableRichText = false
                 };
                 row.AddToClassList("entry");
@@ -261,7 +366,7 @@ public sealed class StatGraphWindow : EditorWindow
         }
         if (list.contentContainer.childCount == 0)
         {
-            list.Add(new Label("No matching stats"));
+            list.Add(new Label(text.NoMatchingStats));
         }
         SelectStat(_selected);
         if (selected != null)
@@ -278,16 +383,19 @@ public sealed class StatGraphWindow : EditorWindow
 
     internal void SelectStat(string id)
     {
+        StatGraphText text = StatGraphText.Current;
         _selected = id;
         StatDef def = _session.Definition(id);
-        _root.Q<Label>("details").text = $"{def.Name}\n{def.Id}\nBase {def.DefaultValue}   Range {def.MinValue} to {def.MaxValue?.ToString() ?? "∞"}";
+        _root.Q<Label>("details").text = string.Format(text.DetailsFormat,
+            def.Name, def.Id, def.DefaultValue, def.MinValue, def.MaxValue?.ToString() ?? "∞");
         _canvas.Select(id);
-        UpdateTraceButton("incoming", "Inputs", EScope.Incoming);
-        UpdateTraceButton("outgoing", "Outputs", EScope.Outgoing);
+        UpdateTraceButton("incoming", text.InputsButton, EScope.Incoming);
+        UpdateTraceButton("outgoing", text.OutputsButton, EScope.Outgoing);
     }
 
     private void UpdateTraceButton(string name, string title, EScope scope)
     {
+        StatGraphText text = StatGraphText.Current;
         Button button = _root.Q<Button>(name);
         Dictionary<string, int> distances = _session.GetDistances(_selected, scope);
         int count = distances.Count - 1;
@@ -295,9 +403,9 @@ public sealed class StatGraphWindow : EditorWindow
         button.text = $"{title} {count}";
         button.EnableInClassList("selected", active);
         button.SetEnabled(count > 0 || active);
-        button.tooltip = active ? "Show direct links only" : string.Join("\n", distances
+        button.tooltip = active ? text.ShowDirectLinksOnlyTooltip : string.Join("\n", distances
             .Where(pair => pair.Value > 0)
-            .Select(pair => $"Depth {pair.Value} · {_session.Definition(pair.Key).Name}"));
+            .Select(pair => string.Format(text.DepthTooltipFormat, pair.Value, _session.Definition(pair.Key).Name)));
     }
 
     internal void AddNode(string id, Vector2 point)
@@ -310,21 +418,32 @@ public sealed class StatGraphWindow : EditorWindow
 
     internal void NewStat(Vector2 point)
     {
-        var nameField = new TextField("Name") { maxLength = 30 };
-        var id = new TextField("ID") { maxLength = 64 };
+        StatGraphText text = StatGraphText.Current;
+        var nameField = new TextField(text.FieldName) { maxLength = 30 };
+        var id = new TextField(text.FieldId) { maxLength = 64 };
         List<string> categories = _session.Registry.OrderedKeys.Select(key => _session.Registry.GetDef(key).Category).Distinct().ToList();
-        var category = new PopupField<string>("Category", categories, 0, _session.CategoryName, _session.CategoryName);
-        var initial = new IntegerField("Base Value");
-        Dialog("Add Temporary Stat", "Add", () =>
+        var category = new PopupField<string>(text.FieldCategory, categories, 0, _session.CategoryName, _session.CategoryName);
+        var initial = new IntegerField(text.FieldBaseValue);
+        Dialog(text.AddTempStatTitle, text.AddButton, () =>
         {
+            StatGraphText active = StatGraphText.Current;
+            string displayName = nameField.value.Trim();
+            if (displayName.Length == 0)
+            {
+                throw new InvalidDataException(active.ErrorEmptyName);
+            }
             string key = id.value.Trim();
             if (key.Length == 0 || key.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '_' && c != '.' && c != '-'))
             {
-                throw new InvalidDataException("Enter an ID using only A–Z, a–z, digits, underscores, periods, or hyphens.");
+                throw new InvalidDataException(active.ErrorInvalidId);
+            }
+            if (_session.Registry.TryGetKey(key, out _))
+            {
+                throw new InvalidDataException(string.Format(active.ErrorDuplicateIdFormat, key));
             }
             _session.AddStat(new StatDef
             {
-                Name = nameField.value.Trim(),
+                Name = displayName,
                 Id = key,
                 Category = category.value,
                 DefaultValue = initial.value,
@@ -343,63 +462,87 @@ public sealed class StatGraphWindow : EditorWindow
         nameField.Focus();
     }
 
-    internal void DeleteStat(string id) => Confirm("Delete Temporary Stat", $"Delete {_session.Definition(id).Name} and its temporary links?", () =>
+    internal void DeleteStat(string id)
     {
-        bool center = _session.FocusId == id;
-        _session.DeleteStat(id);
-        Refresh(center);
-    });
+        StatGraphText text = StatGraphText.Current;
+        Confirm(text.DeleteTempStatTitle, string.Format(text.DeleteTempStatMessageFormat, _session.Definition(id).Name), () =>
+        {
+            bool center = _session.FocusId == id;
+            _session.DeleteStat(id);
+            Refresh(center);
+        });
+    }
 
     internal void EditLink(string source, string target, int index = -1)
     {
+        StatGraphText text = StatGraphText.Current;
         bool editing = index >= 0;
-        StatScalingRule rule = editing ? _session.Registry.Scalings[index] : default;
+        StatScalingRule rule = editing ? _session.GetSandboxRule(index) : default;
+        StatScalingRule? original = editing ? _session.GetOriginalRule(index) : null;
         string caption = $"{_session.Definition(source).Name} → {_session.Definition(target).Name}";
-        if (!_session.IsSimulating || editing && index < _session.OriginalRuleCount)
-        {
-            Dialog(caption, "Close", null);
-            _form.Add(new Label($"Source rule · Read-only\n{StatGraphCanvas.RuleText(rule)}"));
-            return;
-        }
-
-        var per = new IntegerField("Per") { value = editing ? rule.Per : 1 };
-        var amount = new IntegerField("Amount") { value = editing ? rule.Amount : 1 };
+        var per = new IntegerField(text.FieldPer) { value = editing ? rule.Per : 1 };
+        var amount = new IntegerField(text.FieldAmount) { value = editing ? rule.Amount : 1 };
         EStatOperation[] operations = Enum.GetValues<EStatOperation>();
-        var op = new PopupField<string>("Operation", operations.Select(StatText.GetOperationName).ToList(),
+        var op = new PopupField<string>(text.FieldOperation, operations.Select(text.OperationName).ToList(),
             editing ? Array.IndexOf(operations, rule.Op) : 0);
-        Dialog(caption, editing ? "Apply" : "Link", () =>
+        Link ReadLink() => new()
         {
-            _session.ChangeLink(index, new Link
-            {
-                Source = source,
-                Target = target,
-                Per = per.value,
-                Amount = amount.value,
-                Op = operations[op.index]
-            });
+            Source = source,
+            Target = target,
+            Per = per.value,
+            Amount = amount.value,
+            Op = operations[op.index]
+        };
+
+        Dialog(caption, editing ? text.ApplyInSandboxButton : text.LinkInSandboxButton, () =>
+        {
+            _session.ChangeLink(index, ReadLink());
             _selected = target;
-            Refresh();
-        }, editing ? () => DeleteLink(index) : null);
+            if (_session.IsSimulating)
+            {
+                Refresh();
+            }
+            else
+            {
+                SetMode(true);
+            }
+        }, editing && original == null ? () => DeleteLink(index) : null);
+        if (original is StatScalingRule sourceRule)
+        {
+            var row = new VisualElement();
+            row.AddToClassList("row");
+            var label = new Label(text.OriginalRuleLabel);
+            label.AddToClassList("rule-label");
+            row.Add(label);
+            var summary = new Label(StatGraphCanvas.RuleText(sourceRule));
+            summary.AddToClassList("spacer");
+            row.Add(summary);
+            row.Add(new Button(() =>
+            {
+                per.value = sourceRule.Per;
+                amount.value = sourceRule.Amount;
+                op.index = Array.IndexOf(operations, sourceRule.Op);
+            }) { text = text.UseOriginalButton, tooltip = text.UseOriginalTooltip });
+            _form.Add(row);
+        }
         _form.Add(per);
         _form.Add(amount);
         _form.Add(op);
         var help = new Label();
         _form.Add(help);
-        op.RegisterValueChangedCallback(_ => RefreshHelp());
-        RefreshHelp();
+        var example = new StatLinkExample(_session.Preview, ReadLink());
+        _form.Add(example);
+        per.RegisterValueChangedCallback(_ => RefreshExample());
+        amount.RegisterValueChangedCallback(_ => RefreshExample());
+        op.RegisterValueChangedCallback(_ => RefreshExample());
+        RefreshExample();
 
-        void RefreshHelp()
+        void RefreshExample()
         {
-            help.text = operations[op.index] switch
-            {
-                EStatOperation.Percent => "Add the percentages together. An amount of 20 adds 20% per step.",
-                EStatOperation.Multiply => "An amount of 20 gives a factor of 1.2 for one step. Multiply the factors from separate links.",
-                EStatOperation.Diminishing => "Use a positive amount. An amount of 20 adds 0.2 to the coefficient k per step.",
-                EStatOperation.Override => "Replace the result with the scaled amount before applying bounds.",
-                EStatOperation.Min => "Use the highest minimum.",
-                EStatOperation.Max => "Use the lowest maximum.",
-                _ => "Add the amount for each full step of the source stat."
-            };
+            Link link = ReadLink();
+            help.text = text.OperationHelp(link.Op);
+            Show(_root.Q("error"), false);
+            _root.Q<Button>("apply").SetEnabled(example.TrySetRule(link));
         }
 
         amount.Focus();
@@ -413,7 +556,8 @@ public sealed class StatGraphWindow : EditorWindow
 
     private void ShowOrder()
     {
-        Dialog("Evaluation Order", "Close", null);
+        StatGraphText text = StatGraphText.Current;
+        Dialog(text.EvaluationOrderTitle, text.CloseButton, null);
         int order = 1;
         foreach (int index in _session.Registry.EvalOrder)
         {
@@ -424,7 +568,7 @@ public sealed class StatGraphWindow : EditorWindow
 
     private void Confirm(string title, string message, Action action)
     {
-        Dialog(title, "OK", action);
+        Dialog(title, StatGraphText.Current.OkButton, action);
         _form.Add(new Label(message));
     }
 
@@ -437,12 +581,14 @@ public sealed class StatGraphWindow : EditorWindow
         _delete = delete;
         _form.Clear();
         _root.Q<Label>("caption").text = title;
-        _root.Q<Button>("apply").text = button;
+        Button apply = _root.Q<Button>("apply");
+        apply.text = button;
+        apply.SetEnabled(true);
         Show(_root.Q("cancel"), accept != null);
         Show(_root.Q("delete"), delete != null);
         Show(_root.Q("error"), false);
         Show(_shade, true);
-        _root.Q<Button>("apply").Focus();
+        apply.Focus();
     }
 
     private void Apply(Action? action)

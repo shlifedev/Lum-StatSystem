@@ -54,20 +54,21 @@ internal sealed class StatGraphNode : VisualElement
         title.Add(Text(def.Name, "name"));
         title.Add(Text(id, "id"));
         head.Add(title);
+        StatGraphText text = StatGraphText.Current;
         tooltip = $"{def.Name} ({id})";
         if (session.GetDistance(id) is int steps)
         {
             string relation = steps switch
             {
-                0 => "Focus",
-                1 => "Direct",
-                _ => $"{steps} steps"
+                0 => text.BadgeFocus,
+                1 => text.BadgeDirect,
+                _ => string.Format(text.BadgeStepsFormat, steps)
             };
             head.Add(Text(relation, "distance"));
         }
         if (session.IsTemporary(id))
         {
-            head.Add(Text("Temp", "badge"));
+            head.Add(Text(text.BadgeTemp, "badge"));
         }
 
         if (session.IsSimulating)
@@ -75,16 +76,16 @@ internal sealed class StatGraphNode : VisualElement
             var numbers = Row("numbers");
             if (_inputs.Length != 0)
             {
-                numbers.Add(new Label("Base"));
+                numbers.Add(new Label(text.Base));
             }
-            _input = new IntegerField { name = "base", isDelayed = true, tooltip = "Simulated base value · Press Enter to apply" };
+            _input = new IntegerField { name = "base", isDelayed = true, tooltip = text.SandboxBaseTooltip };
             _input.RegisterValueChangedCallback(evt => change(id, evt.newValue));
             numbers.Add(Step(-1));
             numbers.Add(_input);
             numbers.Add(Step(1));
             var port = Text("+", "port");
             port.name = "output";
-            port.tooltip = "Drag to another node to create a temporary link.";
+            port.tooltip = text.OutputPortTooltip;
             port.style.backgroundColor = Tint;
             Vector2 offset = Output - Point;
             port.style.left = offset.x - 10;
@@ -95,7 +96,7 @@ internal sealed class StatGraphNode : VisualElement
         {
             var row = Row("field");
             row.Add(Text(session.CategoryName(def.Category), "spacer"));
-            row.Add(new Label($"Base {def.DefaultValue}"));
+            row.Add(new Label(string.Format(text.BaseValueFormat, def.DefaultValue)));
         }
 
         for (int i = 0; i < _inputs.Length; i++)
@@ -104,13 +105,13 @@ internal sealed class StatGraphNode : VisualElement
             StatDef from = session.Registry.GetDef(rule.Source);
             var row = Row("field");
             row.Add(Text(from.Name, "spacer"));
-            Label amount = Text(StatText.GetOperationName(rule.Op), "amount");
+            Label amount = Text(text.OperationName(rule.Op), "amount");
             amount.style.color = ColorFor(from.Id);
             _contributions[i] = amount;
             row.Add(amount);
             if (!session.Positions.ContainsKey(from.Id))
             {
-                row.tooltip = $"{from.Name} still contributes while hidden.";
+                row.tooltip = string.Format(text.HiddenContributorTooltipFormat, from.Name);
                 continue;
             }
             var dot = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -125,7 +126,7 @@ internal sealed class StatGraphNode : VisualElement
         {
             var row = Row("field");
             row.AddToClassList("final");
-            row.Add(Text("Final", "spacer"));
+            row.Add(Text(text.Final, "spacer"));
             _total = Text("", "amount");
             _total.style.color = Tint;
             row.Add(_total);
@@ -170,16 +171,18 @@ internal sealed class StatGraphNode : VisualElement
             return;
         }
 
+        StatGraphText text = StatGraphText.Current;
         string expression;
         if (_session.IsSimulating)
         {
             StatBreakdown breakdown = preview.GetBreakdown(_key);
-            expression = StatText.FormatBreakdown(breakdown, " · ");
+            StatTextLabels labels = text.BreakdownLabels;
+            expression = StatText.FormatBreakdown(breakdown, " · ", labels);
             for (int i = 0; i < _inputs.Length; i++)
             {
                 StatScalingRule rule = _inputs[i];
                 long? amount = rule.GetAmount(preview.Get(rule.Source));
-                _contributions[i].text = amount.HasValue ? StatText.FormatAmount(rule.Op, amount.Value) : "Inactive";
+                _contributions[i].text = amount.HasValue ? StatText.FormatAmount(rule.Op, amount.Value, labels) : text.Inactive;
             }
 
             if (_total != null)
@@ -189,7 +192,7 @@ internal sealed class StatGraphNode : VisualElement
         }
         else
         {
-            string sum = "Base";
+            string sum = text.Base;
             string percent = "";
             string extra = "";
             foreach (StatScalingRule rule in _inputs)
@@ -208,7 +211,7 @@ internal sealed class StatGraphNode : VisualElement
                 }
                 else
                 {
-                    extra += " · " + Paint($"{StatText.GetOperationName(rule.Op)}({unit} × {rule.Amount})", ColorFor(from.Id));
+                    extra += " · " + Paint($"{text.OperationName(rule.Op)}({unit} × {rule.Amount})", ColorFor(from.Id));
                 }
             }
 

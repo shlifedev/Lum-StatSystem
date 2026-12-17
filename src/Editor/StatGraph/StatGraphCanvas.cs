@@ -105,15 +105,16 @@ internal sealed class StatGraphCanvas : VisualElement
                 continue;
             }
             int index = i;
-            bool temporary = i >= session.OriginalRuleCount;
+            bool temporary = session.GetOriginalRule(i) == null;
+            StatGraphText text = StatGraphText.Current;
             string ruleText = RuleText(rule);
             var label = new Button(() => _window.EditLink(source, target, index))
             {
                 name = $"rule-{i}",
                 text = ruleText,
                 tooltip = $"{session.Definition(source).Name} → {session.Definition(target).Name}\n" +
-                    $"{StatText.GetOperationName(rule.Op)} · {ruleText}\n" +
-                    (temporary ? "Click to edit · Right-click to delete" : "Source rule · Read-only")
+                    $"{text.OperationName(rule.Op)} · {ruleText}\n" +
+                    (temporary ? text.WireEditDeleteTooltip : text.WireEditSandboxTooltip)
             };
             label.AddToClassList("wire");
             label.style.color = from.Tint;
@@ -149,11 +150,7 @@ internal sealed class StatGraphCanvas : VisualElement
         }
     }
 
-    internal static string RuleText(StatScalingRule rule)
-    {
-        var labels = new StatTextLabels { DiminishingCoefficient = "k" };
-        return $"{StatText.FormatAmount(rule.Op, rule.Amount, labels)} per {rule.Per}";
-    }
+    internal static string RuleText(StatScalingRule rule) => StatGraphText.Current.FormatRule(rule);
 
     private void ChangeValue(string id, int value)
     {
@@ -184,17 +181,14 @@ internal sealed class StatGraphCanvas : VisualElement
         {
             wire ??= HitWire(evt.localMousePosition);
         }
+        StatGraphText text = StatGraphText.Current;
         if (wire != null)
         {
             evt.StopPropagation();
+            evt.menu.AppendAction(text.MenuEditLink, _ => _window.EditLink(wire.From.Id, wire.To.Id, wire.Index));
             if (wire.IsTemporary)
             {
-                evt.menu.AppendAction("Edit Link…", _ => _window.EditLink(wire.From.Id, wire.To.Id, wire.Index));
-                evt.menu.AppendAction("Delete Link", _ => _window.DeleteLink(wire.Index));
-            }
-            else
-            {
-                evt.menu.AppendAction("Source rule · Read-only", _ => { }, DropdownMenuAction.Status.Disabled);
+                evt.menu.AppendAction(text.MenuDeleteLink, _ => _window.DeleteLink(wire.Index));
             }
             return;
         }
@@ -202,11 +196,11 @@ internal sealed class StatGraphCanvas : VisualElement
         {
             if (_session.IsTemporary(hit.Id))
             {
-                evt.menu.AppendAction("Delete Temporary Stat", _ => _window.DeleteStat(hit.Id));
+                evt.menu.AppendAction(text.MenuDeleteTempStat, _ => _window.DeleteStat(hit.Id));
             }
             else if (_session.FocusId != hit.Id && _nodes.Count > 1 && !_wires.Any(w => w.From == hit || w.To == hit))
             {
-                evt.menu.AppendAction(_session.FocusId == null ? "Remove from Canvas" : "Hide in This View", _ =>
+                evt.menu.AppendAction(_session.FocusId == null ? text.MenuRemoveFromCanvas : text.MenuHideInView, _ =>
                 {
                     _session.Positions.Remove(hit.Id);
                     _window.Refresh();
@@ -221,7 +215,7 @@ internal sealed class StatGraphCanvas : VisualElement
 
         Vector2 point = ToGraph(evt.localMousePosition);
         evt.StopPropagation();
-        evt.menu.AppendAction("New Temporary Stat…", _ => _window.NewStat(point));
+        evt.menu.AppendAction(text.MenuNewTempStat, _ => _window.NewStat(point));
         evt.menu.AppendSeparator();
         foreach (StatKey key in _session.Registry.OrderedKeys)
         {
@@ -231,7 +225,7 @@ internal sealed class StatGraphCanvas : VisualElement
                 continue;
             }
             string category = _session.CategoryName(def.Category);
-            evt.menu.AppendAction($"Add Node/{category}/{def.Name}  ({def.Id})", _ => _window.AddNode(def.Id, point));
+            evt.menu.AppendAction($"{text.MenuAddNode}/{category}/{def.Name}  ({def.Id})", _ => _window.AddNode(def.Id, point));
         }
     }
 
@@ -293,7 +287,7 @@ internal sealed class StatGraphCanvas : VisualElement
         {
             _window.SelectStat(node.Id);
         }
-        else if (_session.IsSimulating && HitWire(local) is Wire wire)
+        else if (HitWire(local) is Wire wire)
         {
             _window.EditLink(wire.From.Id, wire.To.Id, wire.Index);
             evt.StopPropagation();

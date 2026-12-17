@@ -39,7 +39,7 @@ The built-in graph is off by default. If you build your own editor, reference on
 
 1. In **Project Settings > Player > Other Settings > Scripting Define Symbols**, add `LUMERA_STATS_EDITOR` for the active target and apply the change.
 2. After Unity recompiles, open **Tools > Lumera > Stat Graph** and select **Sample · Power System** in the top-left dropdown.
-3. Turn on **Simulate**. Change **Cells** from 4 to 5 and press Enter. **Power** rises from 108 to 120 and **Range** from 72 to 80.
+3. Select **Sandbox**. Change **Cells** from 4 to 5 and press Enter. **Power** rises from 108 to 120 and **Range** from 72 to 80.
 
 For a project source, create a dedicated Editor-only assembly. Reference `Lumera.Stats` and `Lumera.Stats.Editor` and add `LUMERA_STATS_EDITOR` to its **Define Constraints**. Removing the symbol then excludes both the graph and the source. Keep unrelated editor tools in a separate assembly.
 
@@ -69,5 +69,8 @@ public sealed class FlightStatsSource : IStatGraphSource
 
 - `Registry` must be frozen and contain at least one stat. Optional `BaseValues` sets starting simulation values by stat ID, and optional `CategoryNames` maps category keys to display labels.
 - Selecting a stat in the sidebar shows its direct links. Use **Inputs** and **Outputs** to trace indirect links.
-- With **Simulate** enabled, right-click empty canvas space to create a temporary stat or place a hidden node. Drag a node's `+` port onto another node to create a temporary link. Click its label to edit it or right-click to delete it.
-- Original sources stay read-only. Temporary edits apply only if a separate candidate registry validates and freezes cleanly. Toggling **Simulate** keeps temporary edits. Switching sources, clicking **Reload** or **Reset**, closing the window, or reloading scripts discards them.
+- Click **→ Horizontal** or **↓ Vertical** to switch layouts. The button shows the current direction.
+- Click a source link in either mode to edit **Per**, **Amount**, or **Operation**. From **Original**, **Apply in Sandbox** opens the edited copy. To restore just that rule, click **Use Original** and apply.
+- In **Example**, try a source value and a target base value to see the formula for this link alone. **Apply in Sandbox** applies the rule and leaves the graph’s input values unchanged.
+- In **Sandbox**, right-click empty canvas space to create a temporary stat or place a hidden node. Drag a node's `+` port onto another node to create a temporary link. Click its label to edit it or right-click to delete it.
+- Original sources stay read-only. Temporary edits apply only if a separate candidate registry validates and freezes cleanly. Switching between **Original** and **Sandbox** keeps temporary edits. Switching sources, clicking **Reload** or **Reset**, closing the window, or reloading scripts discards them.

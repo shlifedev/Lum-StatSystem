@@ -35,8 +35,19 @@
 .graph .tool { height: 24px; padding: 0 8px; margin: 0 1px; }
 .graph .tool:hover, .graph .entry:hover, .graph .wire:hover { background-color: var(--unity-colors-toolbar_button-background-hover); }
 .graph .step { width: 24px; padding: 0; font-size: 15px; }
-.graph #simulate { margin: 0 8px; }
-.graph #zoom { width: 51px; padding: 0; }
+.graph #direction { width: 90px; flex-shrink: 0; margin: 0 4px; background-color: var(--unity-colors-button-background); }
+.graph #direction:hover { background-color: var(--unity-colors-button-background-hover); }
+.graph #zoom { width: 46px; padding: 0; }
+.graph #language {
+    width: 34px;
+    height: 24px;
+    padding: 0;
+    margin: 0 0 0 4px;
+    flex-shrink: 0;
+    background-color: var(--unity-colors-button-background);
+}
+.graph #language:hover { background-color: var(--unity-colors-button-background-hover); }
+.graph .flag-icon { flex-grow: 1; width: 100%; height: 100%; }
 .graph .body { flex-grow: 1; min-height: 0; }
 .graph #sidebar { width: 184px; flex-shrink: 0; border-right-width: 1px; border-right-color: var(--line); }
 .graph #source { margin: 8px 8px 0; flex-shrink: 0; }
@@ -87,7 +98,8 @@
 .graph #form { padding: 11px; flex-shrink: 1; }
 .graph #form Label, .graph #caption { white-space: normal; }
 .graph #form .unity-base-field { margin: 4px 0; min-height: 24px; }
-.graph #form .unity-base-field__label { min-width: 94px; }
+.graph #form .unity-base-field__label, .graph #form .rule-label { min-width: 94px; }
+.graph #form .rule-label { margin: 0; }
 .graph #error { color: #ff9b9e; margin: 0 12px 8px 12px; white-space: normal; }
 .graph .buttons { background-color: var(--unity-colors-toolbar-background); padding: 8px; }
 .graph #apply { min-width: 62px; background-color: var(--unity-colors-button-background); }
@@ -98,13 +110,51 @@
 .graph .node .port { -unity-text-align: middle-center; color: var(--unity-colors-toolbar-border); }
 .graph .node .field .spacer { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.graph .bar .tool { padding: 0 5px; }
+.graph .bar .spacer { flex-shrink: 1; min-width: 0; }
+.graph .bar .tool { padding: 0 5px; flex-shrink: 0; }
 .graph .bar .step { padding: 0; }
 .graph .segment { flex-shrink: 0; margin: 0 4px; }
 .graph .segment .tool { margin: 0 1px; background-color: var(--unity-colors-button-background); padding: 0 6px; }
 .graph .segment .tool:hover { background-color: var(--unity-colors-button-background-hover); }
 .graph .segment .tool.selected { background-color: var(--unity-colors-button-background-pressed); color: white; }
+.graph #mode { background-color: var(--unity-colors-window-secondary-background); border-radius: 3px; padding: 2px; }
+.graph #mode .tool { margin: 0; min-width: 68px; height: 22px; padding: 0 7px; background-color: transparent; }
+.graph #mode .tool:hover { background-color: var(--unity-colors-button-background-hover); }
+.graph #mode .tool.selected { background-color: var(--unity-colors-button-background); -unity-font-style: bold; }
 .graph #relations { margin: 0 6px 7px 6px; }
 .graph #relations .tool { flex-grow: 1; flex-basis: 0; padding: 0; font-size: 11px; }
 .graph .head .distance { color: var(--unity-colors-default-text); font-size: 11px; margin-right: 5px; }
 .graph .formula.vertical { -unity-text-align: middle-center; background-color: var(--unity-colors-toolbar-background); border-radius: 3px; font-size: 13px; }
+
+.graph #sandbox-notice {
+    display: none;
+    flex-shrink: 0;
+    padding: 4px 9px;
+    border-bottom-width: 1px;
+    border-bottom-color: var(--line);
+    background-color: var(--unity-colors-window-secondary-background);
+}
+.graph #sandbox-notice Label { margin: 0; padding: 0; font-size: 11px; }
+.graph #sandbox-notice .notice-title { -unity-font-style: bold; margin-right: 12px; flex-shrink: 0; }
+.graph #sandbox-notice .notice-body { flex-shrink: 1; white-space: normal; }
+.graph #link-example {
+    margin-top: 9px;
+    padding: 7px 9px;
+    border-radius: 2px;
+    background-color: var(--unity-colors-window-secondary-background);
+}
+.graph #link-example Label { margin: 0; padding: 0; font-size: 11px; }
+.graph #link-example .unity-base-field { flex-basis: 0; flex-grow: 1; min-width: 0; margin: 6px 3px 8px 0; align-items: center; }
+.graph #form #link-example .unity-base-field__label {
+    margin: 0 6px 0 0;
+    -unity-text-align: middle-left;
+    min-width: 0;
+    flex-shrink: 1;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.graph #link-example .unity-base-field__input { min-width: 60px; margin-right: 5px; }
+.graph #example-steps, .graph #example-result { -unity-text-align: middle-center; }
+.graph #link-example #example-steps { font-size: 12px; color: var(--muted); padding-top: 6px; border-top-width: 1px; border-top-color: var(--line); }
+.graph #link-example #example-result { margin-top: 3px; -unity-font-style: bold; font-size: 15px; }
