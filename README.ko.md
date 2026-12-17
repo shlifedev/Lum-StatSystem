@@ -1,4 +1,4 @@
-# Lumera Stats
+# Lumera StatSystem
 
 [English](README.md)
 

@@ -1,4 +1,4 @@
-# Lumera Stats
+# Lumera StatSystem
 
 [한국어](README.ko.md)
 

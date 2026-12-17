@@ -3,7 +3,7 @@ title: Quick start
 description: Define custom stats, link them with scaling rules, and compute per-instance values in C#.
 ---
 
-Lumera Stats lets you define your own stats and scaling rules once, then give each unit or item its own live values. There are no hardcoded RPG stats, so every stat starts from your own definitions.
+Lumera StatSystem lets you define your own stats and scaling rules once, then give each unit or item its own live values. There are no hardcoded RPG stats, so every stat starts from your own definitions.
 
 ## Install
 

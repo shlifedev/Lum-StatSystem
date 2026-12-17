@@ -1,4 +1,4 @@
-# Lumera Stats 사용법
+# Lumera StatSystem 사용법
 
 [English](index.md)
 

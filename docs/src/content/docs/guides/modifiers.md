@@ -25,7 +25,7 @@ int projected = motor.CreatePreview(coil).Get(power); // 108
 int current = motor.Get(power); // 90
 ```
 
-Lumera Stats evaluates operations in fixed order — `Flat`, `Percent`, `Multiply`, `Diminishing`, `Override`, then `Min` and `Max`. Because flat scaling runs before multiplication, `(50 + 40) × 1.2` gives **108**. `CreatePreview` copies base values and modifiers into a separate `StatCollection`, leaving `motor` at **90**.
+Lumera StatSystem evaluates operations in fixed order — `Flat`, `Percent`, `Multiply`, `Diminishing`, `Override`, then `Min` and `Max`. Because flat scaling runs before multiplication, `(50 + 40) × 1.2` gives **108**. `CreatePreview` copies base values and modifiers into a separate `StatCollection`, leaving `motor` at **90**.
 
 ## Apply and inspect the breakdown
 

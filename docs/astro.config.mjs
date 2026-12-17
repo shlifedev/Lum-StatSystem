@@ -5,7 +5,7 @@ export default defineConfig({
   devToolbar: { enabled: false },
   integrations: [
     starlight({
-      title: 'Lumera Stats',
+      title: 'Lumera StatSystem',
       favicon: '/mark.svg',
       expressiveCode: { defaultProps: { wrap: true } },
       locales: {

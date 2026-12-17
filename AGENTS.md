@@ -1,4 +1,4 @@
-# Lumera Stats
+# Lumera StatSystem
 
 - Use English for package maintenance, code comments, commit messages, and default documentation.
 - Keep the Korean README and Unity guide alongside their English originals. Link both languages in each edition.

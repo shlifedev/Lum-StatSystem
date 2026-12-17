@@ -25,7 +25,7 @@ int projected = motor.CreatePreview(coil).Get(power); // 108
 int current = motor.Get(power); // 90
 ```
 
-Lumera Stats는 `Flat`, `Percent`, `Multiply`, `Diminishing`, `Override`, `Min`·`Max` 순서로 계산한다. 고정값 연동(+40)이 곱연산(×1.2)보다 먼저 적용되므로 `(50 + 40) × 1.2`는 **108**이 된다. `CreatePreview`는 기본값과 수정자를 별도 `StatCollection`으로 복사해 계산하므로 원본 `motor`는 **90** 그대로 남는다.
+Lumera StatSystem은 `Flat`, `Percent`, `Multiply`, `Diminishing`, `Override`, `Min`·`Max` 순서로 계산한다. 고정값 연동(+40)이 곱연산(×1.2)보다 먼저 적용되므로 `(50 + 40) × 1.2`는 **108**이 된다. `CreatePreview`는 기본값과 수정자를 별도 `StatCollection`으로 복사해 계산하므로 원본 `motor`는 **90** 그대로 남는다.
 
 ## 적용하고 계산 내역 확인하기
 

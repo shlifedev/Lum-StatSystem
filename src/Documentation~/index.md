@@ -1,10 +1,10 @@
-# Lumera Stats Guide
+# Lumera StatSystem Guide
 
 [한국어](index.ko.md)
 
 ## Definitions and instances
 
-Register each `StatDef` with `StatRegistry.Register`, then pass the returned `StatKey` handles to `AddScaling`. Both `Id` and `Name` are required and cannot be whitespace. `Category` can be any non-null string (empty by default), and Lumera Stats imposes no mandatory stats or fixed categories. `DefaultValue` and `MinValue` default to 0, while `MaxValue` defaults to `null` (unbounded up to `int.MaxValue`). Set a negative `MinValue` if a stat should allow negative results.
+Register each `StatDef` with `StatRegistry.Register`, then pass the returned `StatKey` handles to `AddScaling`. Both `Id` and `Name` are required and cannot be whitespace. `Category` can be any non-null string (empty by default), and Lumera StatSystem imposes no mandatory stats or fixed categories. `DefaultValue` and `MinValue` default to 0, while `MaxValue` defaults to `null` (unbounded up to `int.MaxValue`). Set a negative `MinValue` if a stat should allow negative results.
 
 `Freeze()` topologically sorts dependencies, groups scaling rules per target, and stores the display order (`Order`, then ordinal `Id`). If a cycle exists, `Freeze()` throws `InvalidDataException` containing the cycle path. Once frozen, `Register` and `AddScaling` throw `InvalidOperationException`. Each `StatKey` is valid only inside the registry that created it. Persist `StatDef.Id` in save data and resolve keys later with `GetKey` or `TryGetKey`.
 
