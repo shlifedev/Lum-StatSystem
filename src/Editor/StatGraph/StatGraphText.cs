@@ -3,6 +3,15 @@ using System;
 
 namespace Lumera.Stats.Editor;
 
+internal enum EStatGraphLanguage
+{
+    English,
+    Korean,
+    Japanese,
+    SimplifiedChinese,
+    TraditionalChinese
+}
+
 /// <summary>
 /// Holds localized UI strings for the Stat Graph window without altering source data or stat IDs.
 /// </summary>
@@ -17,7 +26,11 @@ internal sealed class StatGraphText
         (EStatGraphLanguage.TraditionalChinese, "繁體中文")
     ];
 
+#if UNITY_EDITOR
     internal static StatGraphText Current => StatGraphPreferences.instance.Text;
+#else
+    internal static StatGraphText Current { get; set; } = Create(EStatGraphLanguage.English);
+#endif
 
     internal static StatGraphText Create(EStatGraphLanguage language) => language switch
     {
@@ -236,6 +249,41 @@ internal sealed class StatGraphText
 
     internal string FormatRule(StatScalingRule rule) =>
         string.Format(RulePerFormat, StatText.FormatAmount(rule.Op, rule.Amount, ShortLabels), rule.Per);
+
+    internal (string Steps, string Result) FormatExample(StatCollection sample)
+    {
+        StatScalingRule rule = sample.Registry.Scalings[0];
+        int input = sample.Get(rule.Source);
+        StatBreakdown result = sample.GetBreakdown(rule.Target);
+        string steps = rule.Per == 1 ? input.ToString() : $"trunc({input} ÷ {rule.Per})";
+        if (result.Contributions.Count == 0)
+        {
+            return ($"{steps}  →  {Inactive}", $"{string.Format(BaseValueFormat, result.BaseValue)}  →  {result.FinalValue}");
+        }
+
+        long amount = result.Contributions[0].Amount;
+        string effect = StatText.FormatAmount(rule.Op, amount, ShortLabels);
+        string unit = rule.Op == EStatOperation.Percent ? "%" : "";
+        string stepsText = $"{steps} × {rule.Amount}{unit}  →  {effect}";
+        string term = amount < 0 ? $"− {-amount}" : $"+ {amount}";
+        int value = result.BaseValue;
+        string expression = rule.Op switch
+        {
+            EStatOperation.Percent => $"{value} × (1 {term}%)",
+            EStatOperation.Multiply => $"{value} {effect}",
+            EStatOperation.Diminishing => $"{value} × (1 − exp(−k))",
+            EStatOperation.Override => string.Format(ExampleOverrideFormat, value, amount),
+            EStatOperation.Min => $"max({value}, {amount})",
+            EStatOperation.Max => $"min({value}, {amount})",
+            _ => $"{value} {term}"
+        };
+        System.Int128 unbounded = result.OverrideValue ?? result.AfterDiminishing;
+        if (unbounded != result.FinalValue && rule.Op is not (EStatOperation.Min or EStatOperation.Max))
+        {
+            expression += string.Format(ExampleClampedSuffixFormat, unbounded);
+        }
+        return (stepsText, $"{expression}  →  {result.FinalValue}");
+    }
 
     internal string FormatCycleError(string rawMessage)
     {

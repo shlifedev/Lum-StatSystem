@@ -41,6 +41,11 @@ jobs:
           npm ci
           npm run build
 
+      - name: Publish the WebAssembly demo
+        run: |
+          dotnet publish dotnet/Lumera.Stats.Playground -c Release -o "$RUNNER_TEMP/playground"
+          cp -R "$RUNNER_TEMP/playground/wwwroot" docs/dist/demo
+
       - name: Upload Pages site
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1

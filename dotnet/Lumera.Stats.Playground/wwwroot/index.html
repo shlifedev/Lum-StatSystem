@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="description"
+      content="Explore Lumera StatSystem in your browser. Edit stat values, link nodes and compare growth curves using the C# runtime."
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#323232" />
+    <title>Lumera StatSystem · Stat Graph</title>
+    <link rel="stylesheet" href="./graph.css" />
+  </head>
+  <body>
+    <header id="bar">
+      <div class="segment">
+        <button id="nodes" class="icon selected"></button><button id="analysis" class="icon"></button>
+      </div>
+      <button id="list" class="icon selected"></button>
+      <div class="segment">
+        <button id="original"></button><button id="simulation" class="selected"></button>
+      </div>
+      <button id="reset"></button>
+      <div class="spacer"></div>
+      <div id="tools">
+        <button id="ids">ID</button><button id="order" class="icon"></button
+        ><button id="direction" class="icon"></button><button id="arrange" class="icon"></button>
+        <button id="minus">−</button><button id="zoom">100%</button><button id="plus">+</button
+        ><button id="fit"></button>
+      </div>
+      <button id="reload"></button>
+      <label id="flag"
+        ><span></span
+        ><select id="language"></select
+      ></label>
+    </header>
+    <section id="notice"><b></b><span></span></section>
+    <main id="workspace">
+      <aside>
+        <select id="source"></select>
+        <div class="search">
+          <svg viewBox="0 0 18 18">
+            <circle cx="7" cy="7" r="5" />
+            <path d="M11 11l5 5" /></svg
+          ><input id="search" type="search" />
+        </div>
+        <div id="views" class="segment"><button id="overview"></button><button id="groups"></button></div>
+        <nav id="stats"></nav>
+        <section id="inspect">
+          <div id="details"></div>
+          <div class="relations"><button id="incoming"></button><button id="outgoing"></button></div>
+        </section>
+      </aside>
+      <section id="viewport" tabindex="0">
+        <div id="plane">
+          <svg id="edges"></svg>
+          <div id="cards"></div>
+          <div id="chips"></div>
+        </div>
+      </section>
+    </main>
+    <main id="charts" hidden>
+      <div class="bar">
+        <div class="segment"><button id="curve"></button><button id="gain"></button></div>
+        <div class="spacer"></div>
+        <label id="comparison"><input id="compare" type="checkbox" checked /> <span></span></label>
+      </div>
+      <p id="empty"></p>
+      <section id="series">
+        <div class="bar">
+          <select id="pair"></select>
+          <div id="params">
+            <label><span id="per-title"></span> <input id="per" type="number" min="1" /></label>
+            <label><span id="amount-title"></span> <input id="amount" type="number" /></label>
+          </div>
+          <button id="rule"></button>
+        </div>
+        <div class="bar legend">
+          <span id="range-title"></span><input type="number" id="low" /> – <input type="number" id="high" />
+          <div class="spacer"></div>
+          <span id="baseline"></span><span id="current"></span>
+        </div>
+        <svg id="plot"></svg>
+        <div class="bar">
+          <span id="point"></span><input type="range" id="cursor" /><span id="before"></span
+          ><span id="after"></span><span id="difference"></span>
+        </div>
+      </section>
+    </main>
+    <footer id="status" role="status"></footer>
+    <dialog id="modal">
+      <form id="form">
+        <h2></h2>
+        <section id="fields"></section>
+        <div id="error" role="alert"></div>
+        <div class="bar">
+          <button type="button" id="delete"></button>
+          <div class="spacer"></div>
+          <button type="button" id="cancel"></button><button id="apply"></button>
+        </div>
+      </form>
+    </dialog>
+    <div id="menu" hidden></div>
+    <div id="loading"><b>Lumera StatSystem</b><span>Loading Stat Graph…</span><progress></progress></div>
+    <script type="module">
+      import('./graph.mjs').catch((err) => {
+        document.querySelector('#loading span').textContent = err.message;
+        document.querySelector('progress').hidden = true;
+        console.error(err);
+      });
+    </script>
+  </body>
+</html>

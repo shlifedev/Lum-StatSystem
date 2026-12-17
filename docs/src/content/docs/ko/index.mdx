@@ -9,6 +9,8 @@ RPG 게임을 만들다 보면 스탯끼리의 관계가 복잡해질수록 계�
 
 스탯 정의와 연동 규칙을 `StatRegistry`에 한 번만 등록해 두면, 캐릭터나 아이템마다 `StatCollection`을 만들어 각자의 기본값과 수정자를 계산합니다.
 
+**[웹 데모 열기](https://shlifedev.github.io/Lum-StatSystem/demo/?lang=ko)**
+
 ![Stat Graph 창을 시뮬레이션 모드로 연 화면입니다. 왼쪽 목록에 Attributes(Strength, Vitality)와 Combat(Attack, Max HP, HP Regen)이 있고, 캔버스에는 노드 다섯 개가 놓여 있습니다. Strength 10이 Attack(최종값 25)으로, Strength와 Vitality가 Max HP(최종값 165)로, Max HP가 HP Regen(최종값 4)으로 이어지며 각 노드 위에 계산 과정이 표시됩니다.](../../../assets/diagram-overview.svg)
 
 ```csharp

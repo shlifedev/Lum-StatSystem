@@ -9,6 +9,8 @@ As an RPG grows and stats depend on one another, managing calculation order and 
 
 Define your stats and scaling rules once in a `StatRegistry`, then give each character or item a `StatCollection` for its own base values and modifiers.
 
+**[Try the live demo](https://shlifedev.github.io/Lum-StatSystem/demo/?lang=en)**
+
 ![Stat Graph window open in Simulation mode. The sidebar lists Attributes (Strength, Vitality) and Combat (Attack, Max HP, HP Regen). Five nodes on the canvas show Strength 10 feeding Attack (final 25), Strength and Vitality feeding Max HP (final 165), and Max HP feeding HP Regen (final 4), with the calculation formula above each derived node.](../../assets/diagram-overview.svg)
 
 ```csharp

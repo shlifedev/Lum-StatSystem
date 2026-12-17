@@ -6,15 +6,6 @@ using UnityEngine.UIElements;
 
 namespace Lumera.Stats.Editor;
 
-internal enum EStatGraphLanguage
-{
-    English,
-    Korean,
-    Japanese,
-    SimplifiedChinese,
-    TraditionalChinese
-}
-
 /// <summary>
 /// Persists the user's Stat Graph UI language in the Unity preferences folder.
 /// </summary>

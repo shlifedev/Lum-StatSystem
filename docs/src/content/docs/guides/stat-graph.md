@@ -5,6 +5,8 @@ description: Enable the optional Unity Editor window, test values in Simulation 
 
 Stat Graph is a Unity Editor window that draws a `StatRegistry` as a node graph so you can inspect links and test values without entering Play mode.
 
+[Try the live demo](https://shlifedev.github.io/Lum-StatSystem/demo/?lang=en) to explore the built-in sample and three game examples without installing Unity. Refreshing the page clears your edits.
+
 ![The Stat Graph window in Simulation mode with the built-in sample source. Cells 4 and Efficiency 20 feed Power, which evaluates to 108 and feeds Range, final 72.](../../../assets/stat-graph-window.svg)
 
 *Illustration of the window with the built-in sample.*
@@ -14,6 +16,14 @@ Stat Graph is a Unity Editor window that draws a `StatRegistry` as a node graph 
 3. Enter a base value directly or click −/+ to update every dependent stat right away.
 4. Each link label shows the scaling rule (`+2 per 3` means `amount` +2 per `per` 3).
 5. The formula above a node shows how it reached its current value.
+
+## Explore the web demo
+
+Pick a source at the top left, then select **Simulation**. The three game examples are unofficial models of selected mechanics. Starting values are illustrative. The stat names stay in the source language. Switch on **ID** to see English identifiers in formulas.
+
+- **MapleStory** — Raise `level` from 240 to 241. The sample spends the remaining [Hyper Stat points](https://maplestory.nexon.com/Guide/N23GameInformation/Articles/386) on Arcane Force, crossing a [field damage threshold](https://maplestory.nexon.com/Guide/N23GameInformation/Articles/396).
+- **WoW Classic** — Switch `sword` from 0 to 1 to compare [Arcanite Reaper](https://www.wowhead.com/classic/item=12784/arcanite-reaper) with [Obsidian Edged Blade](https://www.wowhead.com/classic/item=18822/obsidian-edged-blade). Divide the displayed `hit100` and `dps100` values by 100.
+- **Elin** — Set `level` to 24, 25, and 26 to see where the level contribution to [HP and MP](https://ylvapedia.wiki/wiki/Elin%3ACode_Analysis/Basics/ja) stops increasing.
 
 ## Enable the window
 

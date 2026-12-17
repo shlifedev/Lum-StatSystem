@@ -1,16 +1,16 @@
-![Stat Graph showing how Cells adds 10 Power per cell and Efficiency adds 1% per point.](docs/src/assets/stat-graph-power.png)
+[![Stat Graph showing how Cells adds 10 Power per cell and Efficiency adds 1% per point.](docs/src/assets/stat-graph-power.png)](https://shlifedev.github.io/Lum-StatSystem/demo/?lang=en)
 
 # Lumera StatSystem
 
-[한국어](README.ko.md) · [Documentation](https://shlifedev.github.io/Lum-StatSystem/)
+**[Try the live demo](https://shlifedev.github.io/Lum-StatSystem/demo/?lang=en)** · [한국어](README.ko.md) · [Documentation](https://shlifedev.github.io/Lum-StatSystem/)
 
 ## Overview
 
 Lumera StatSystem is a C# library for Unity and .NET. Define how stats affect one another once in a `StatRegistry`, then give each character or item its own `StatCollection` for base values and modifiers.
 
-In the graph above, **Power** starts at 50. Each cell adds 10, and **Efficiency** increases the total by 20%. With four cells, Power is **108**. Add one more cell and it rises to **120**.
+In the graph above, **Power** starts at 50. Each cell adds 10, and **Efficiency** increases the total by 20%.
 
-You can try this in Unity without entering Play mode. Open **Stat Graph**, select **Sample · Power System**, switch to **Simulation**, and change **Cells** from 4 to 5. The graph updates immediately and leaves your source data unchanged.
+In the demo, change **Cells** from 4 to 5. **Power** rises from 108 to 120 and **Range** from 72 to 80. Press **G** to explore the growth curve and marginal gain. The demo runs the same C# library in your browser.
 
 ## Installation
 

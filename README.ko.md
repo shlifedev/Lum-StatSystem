@@ -1,16 +1,16 @@
-![전지 하나마다 출력에 10을 더하고 효율 1당 출력을 1%씩 높이는 Stat Graph 화면입니다.](docs/src/assets/stat-graph-power.png)
+[![전지 하나마다 출력에 10을 더하고 효율 1당 출력을 1%씩 높이는 Stat Graph 화면입니다.](docs/src/assets/stat-graph-power.png)](https://shlifedev.github.io/Lum-StatSystem/demo/?lang=ko)
 
 # Lumera StatSystem
 
-[English](README.md) · [한국어 문서](https://shlifedev.github.io/Lum-StatSystem/ko/)
+**[웹 데모 열기](https://shlifedev.github.io/Lum-StatSystem/demo/?lang=ko)** · [English](README.md) · [한국어 문서](https://shlifedev.github.io/Lum-StatSystem/ko/)
 
 ## 개요
 
 Lumera StatSystem은 Unity와 .NET에서 쓰는 C# 스탯 라이브러리입니다. 스탯끼리 어떻게 영향을 주는지 `StatRegistry`에 한 번 정해 두고, 캐릭터나 아이템마다 `StatCollection`을 만들어 각자의 기본값과 수정자를 관리합니다.
 
-위 그래프에서 출력(**Power**)의 기본값은 50입니다. 전지(**Cells**) 하나마다 10을 더하고, 효율(**Efficiency**)이 20이므로 합계에 20%를 더합니다. 전지가 4개면 출력은 **108**이고, 하나 더 넣으면 **120**이 됩니다.
+위 그래프에서 출력(**Power**)의 기본값은 50입니다. 전지(**Cells**) 하나마다 10을 더하고, 효율(**Efficiency**)이 20이므로 합계에 20%를 더합니다.
 
-Unity에서 Play 모드에 들어가지 않고도 이 계산을 해 볼 수 있습니다. **Stat Graph** 창에서 **Sample · Power System**을 고르고 **시뮬레이션**로 전환한 뒤 **Cells**를 4에서 5로 바꿔 보세요. 원본 데이터는 그대로 두고 그래프에서 결과를 바로 확인할 수 있습니다.
+웹 데모에서 **Cells**를 4에서 5로 바꿔 보세요. **Power**가 108에서 120으로, **Range**가 72에서 80으로 바뀝니다. **G**를 누르면 성장 곡선과 한계 효율을 볼 수 있습니다. 계산은 브라우저에서 같은 C# 런타임으로 실행됩니다.
 
 ## 설치
 

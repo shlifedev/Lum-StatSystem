@@ -5,6 +5,8 @@ description: Unity 에디터 창을 켜서 시뮬레이션 모드로 값을 시�
 
 Stat Graph는 `StatRegistry`를 노드 그래프로 그려 주는 Unity 에디터 창입니다. Play 모드에 들어가지 않고도 연동 관계를 보고 값을 바꿔 볼 수 있습니다.
 
+[웹 데모](https://shlifedev.github.io/Lum-StatSystem/demo/?lang=ko)에서 Unity 설치 없이 기본 샘플과 세 가지 게임 예시를 직접 조작해 보세요. 데모에서 변경한 값은 페이지를 새로 열면 초기화됩니다.
+
 ![내장 샘플을 시뮬레이션 모드로 연 Stat Graph 창입니다. Cells 4와 Efficiency 20이 Power로 이어지며, Power의 최종값 108이 Range(최종값 72)로 이어집니다.](../../../../assets/stat-graph-window.svg)
 
 *내장 샘플을 연 Stat Graph 창의 구성입니다.*
@@ -14,6 +16,14 @@ Stat Graph는 `StatRegistry`를 노드 그래프로 그려 주는 Unity 에디�
 3. 숫자를 직접 입력하거나 −/+ 버튼으로 기본값을 바꿉니다. 연결된 스탯이 바로 갱신됩니다.
 4. 연결선 위의 라벨이 연동 규칙입니다. `+2 per 3`은 `per`(3)마다 `amount`(+2)를 적용한다는 뜻입니다.
 5. 노드 위 수식은 아래 스탯이 지금 값이 된 계산 과정을 보여 줍니다.
+
+## 웹 데모에서 비교하기
+
+왼쪽 위에서 예제를 선택하고 **시뮬레이션**으로 전환합니다. 세 게임 예제는 공개 자료를 바탕으로 일부 규칙을 단순화한 비공식 모델입니다. 시작 수치는 비교용이며 데이터 이름은 원래 언어로 표시됩니다.
+
+- **MapleStory** — 캐릭터 레벨을 240에서 241로 올려 보세요. 남은 [하이퍼 스탯 포인트](https://maplestory.nexon.com/Guide/N23GameInformation/Articles/386)를 아케인포스에 투자하면 [사냥터 피해 구간](https://maplestory.nexon.com/Guide/N23GameInformation/Articles/396)이 달라집니다.
+- **WoW 클래식** — 대검 장착을 0에서 1로 바꿔 [도끼](https://www.wowhead.com/classic/item=12784/arcanite-reaper)와 [대검](https://www.wowhead.com/classic/item=18822/obsidian-edged-blade)을 비교합니다. ×100으로 표시한 평타 피해와 DPS는 표시값을 100으로 나눠 읽습니다.
+- **Elin** — 레벨을 24, 25, 26으로 바꾸며 [최대 HP와 MP](https://ylvapedia.wiki/wiki/Elin%3ACode_Analysis/Basics/ja)가 언제부터 레벨에 따라 오르지 않는지 확인해 보세요.
 
 ## 창 켜기
 

@@ -2,7 +2,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+#if UNITY_EDITOR
 using UnityEngine;
+#else
+using System.Numerics;
+#endif
 
 namespace Lumera.Stats.Editor;
 

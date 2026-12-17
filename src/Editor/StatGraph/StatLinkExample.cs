@@ -85,37 +85,6 @@ internal sealed class StatLinkExample : VisualElement
         StatScalingRule rule = _sample.Registry.Scalings[0];
         _sample.SetBase(rule.Source, _input.value);
         _sample.SetBase(rule.Target, _baseValue.value);
-        int input = _sample.Get(rule.Source);
-        StatBreakdown result = _sample.GetBreakdown(rule.Target);
-        string steps = rule.Per == 1 ? input.ToString() : $"trunc({input} ÷ {rule.Per})";
-        if (result.Contributions.Count == 0)
-        {
-            _steps.text = $"{steps}  →  {text.Inactive}";
-            _result.text = $"{string.Format(text.BaseValueFormat, result.BaseValue)}  →  {result.FinalValue}";
-            return;
-        }
-
-        long amount = result.Contributions[0].Amount;
-        string effect = StatText.FormatAmount(rule.Op, amount, text.ShortLabels);
-        string unit = rule.Op == EStatOperation.Percent ? "%" : "";
-        _steps.text = $"{steps} × {rule.Amount}{unit}  →  {effect}";
-        string term = amount < 0 ? $"− {-amount}" : $"+ {amount}";
-        int value = result.BaseValue;
-        string expression = rule.Op switch
-        {
-            EStatOperation.Percent => $"{value} × (1 {term}%)",
-            EStatOperation.Multiply => $"{value} {effect}",
-            EStatOperation.Diminishing => $"{value} × (1 − exp(−k))",
-            EStatOperation.Override => string.Format(text.ExampleOverrideFormat, value, amount),
-            EStatOperation.Min => $"max({value}, {amount})",
-            EStatOperation.Max => $"min({value}, {amount})",
-            _ => $"{value} {term}"
-        };
-        System.Int128 unbounded = result.OverrideValue ?? result.AfterDiminishing;
-        if (unbounded != result.FinalValue && rule.Op is not (EStatOperation.Min or EStatOperation.Max))
-        {
-            expression += string.Format(text.ExampleClampedSuffixFormat, unbounded);
-        }
-        _result.text = $"{expression}  →  {result.FinalValue}";
+        (_steps.text, _result.text) = text.FormatExample(_sample);
     }
 }
