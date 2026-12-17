@@ -11,8 +11,11 @@ internal struct SStatCalculation
 {
     private Int128 _flat;
     private Int128 _percent;
-    private BigInteger _numerator;
-    private BigInteger _denominator;
+    private Int128 _numerator;
+    private Int128 _denominator;
+    private BigInteger _wideNumerator;
+    private BigInteger _wideDenominator;
+    private bool _isWide;
     private Int128 _diminishing;
     private long? _override;
     private long? _min;
@@ -39,14 +42,32 @@ internal struct SStatCalculation
         switch (op)
         {
             case EStatOperation.Multiply:
-                if (_denominator.IsZero)
+                if (_isWide)
+                {
+                    _wideNumerator *= 100 + amount;
+                    _wideDenominator *= 100;
+                    break;
+                }
+
+                if (_denominator == 0)
                 {
                     _numerator = 1;
                     _denominator = 1;
                 }
 
-                _numerator *= 100 + amount;
-                _denominator *= 100;
+                // Stay in Int128 while the factors fit so that the common case allocates nothing.
+                if (TryMultiply(_numerator, 100 + amount, out Int128 numerator) && TryMultiply(_denominator, 100, out Int128 denominator))
+                {
+                    _numerator = numerator;
+                    _denominator = denominator;
+                }
+                else
+                {
+                    _isWide = true;
+                    _wideNumerator = (BigInteger)_numerator * (100 + amount);
+                    _wideDenominator = (BigInteger)_denominator * 100;
+                }
+
                 break;
             case EStatOperation.Diminishing:
                 _diminishing += amount;
@@ -73,7 +94,7 @@ internal struct SStatCalculation
         Int128 percent = flat >= long.MinValue && flat <= long.MaxValue && rate >= long.MinValue && rate <= long.MaxValue
             ? flat * rate / 100
             : Int128.CreateSaturating((BigInteger)flat * (BigInteger)rate / 100);
-        if (breakdown == null && _denominator.IsZero && _diminishing == 0 && !_override.HasValue && !_min.HasValue && !_max.HasValue)
+        if (breakdown == null && _denominator == 0 && _diminishing == 0 && !_override.HasValue && !_min.HasValue && !_max.HasValue)
         {
             return (int)Int128.Clamp(percent, def.MinValue, def.MaxValue ?? int.MaxValue);
         }
@@ -84,9 +105,18 @@ internal struct SStatCalculation
     private readonly int EvaluateRemaining(Int128 flat, Int128 percent, StatDef def, StatBreakdown? breakdown)
     {
         Int128 multiplied = percent;
-        if (!_denominator.IsZero)
+        if (_denominator != 0)
         {
-            multiplied = Int128.CreateSaturating((BigInteger)percent * _numerator / _denominator);
+            if (!_isWide && TryMultiply(percent, _numerator, out Int128 product))
+            {
+                multiplied = product / _denominator;
+            }
+            else
+            {
+                BigInteger numerator = _isWide ? _wideNumerator : _numerator;
+                BigInteger denominator = _isWide ? _wideDenominator : _denominator;
+                multiplied = Int128.CreateSaturating((BigInteger)percent * numerator / denominator);
+            }
         }
 
         // 각 입력의 계수는 100분의 1 단위다. 같은 계수가 n번 들어오면 지수의 크기는 k × n이다.
@@ -115,5 +145,21 @@ internal struct SStatCalculation
         }
 
         return result;
+    }
+
+    // Rejects conservatively by bit length, so a true result always fits in Int128.
+    private static bool TryMultiply(Int128 left, Int128 right, out Int128 result)
+    {
+        UInt128 leftSize = (UInt128)(left < 0 ? -left : left);
+        UInt128 rightSize = (UInt128)(right < 0 ? -right : right);
+        int bits = 256 - (int)UInt128.LeadingZeroCount(leftSize) - (int)UInt128.LeadingZeroCount(rightSize);
+        if (bits > 126)
+        {
+            result = default;
+            return false;
+        }
+
+        result = left * right;
+        return true;
     }
 }

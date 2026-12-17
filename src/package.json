@@ -1,7 +1,7 @@
 {
   "name": "com.lumera.stats",
   "version": "0.1.0",
-  "displayName": "Lumera Stats",
+  "displayName": "Lumera StatSystem",
   "description": "Define stats, link them with scaling rules, and preview modifiers in the Unity Stat Graph editor.",
   "unity": "7000.0",
   "dependencies": {
