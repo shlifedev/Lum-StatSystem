@@ -1,68 +1,48 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 250" width="800" height="250" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif">
-  <defs>
-    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-      <path d="M0 0 10 5 0 10z" fill="#5b6478"/>
-    </marker>
-  </defs>
-
-  <text x="400" y="22" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="700" fill="#1b2233">ApplyModifiers(axe, removeSource: "weapon")</text>
-  <path d="M352 118 H446" stroke="#5b6478" stroke-width="1.5" marker-end="url(#arrow)"/>
-
-  <!-- Before -->
-  <rect x="10" y="44" width="330" height="96" rx="9" fill="#f3f5f9" stroke="#cfd5e1" stroke-width="1.5"/>
-  <g font-size="11.5" font-weight="700" fill="#5b6478">
-    <text x="26" y="64">Source</text>
-    <text x="140" y="64">Stat</text>
-    <text x="196" y="64">Op</text>
-    <text x="324" y="64" text-anchor="end">Amount</text>
-  </g>
-  <rect x="18" y="74" width="314" height="28" rx="5" fill="#fde8e6"/>
-  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13">
-    <g fill="#b42318">
-      <text x="26" y="93">weapon</text>
-      <text x="140" y="93">atk</text>
-      <text x="196" y="93">Flat</text>
-      <text x="324" y="93" text-anchor="end">+15</text>
-    </g>
-    <g fill="#1b2233">
-      <text x="26" y="124">war-cry</text>
-      <text x="140" y="124">atk</text>
-      <text x="196" y="124">Percent</text>
-      <text x="324" y="124" text-anchor="end">+25</text>
-    </g>
-  </g>
-  <path d="M24 88.5 H326" stroke="#b42318" stroke-width="1.2"/>
-  <text x="175" y="170" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" fill="#5b6478">Get(atk)</text>
-  <text x="175" y="200" text-anchor="middle" font-size="26" font-weight="700" fill="#1b2233">50</text>
-
-  <!-- After -->
-  <rect x="460" y="44" width="330" height="128" rx="9" fill="#f3f5f9" stroke="#cfd5e1" stroke-width="1.5"/>
-  <g font-size="11.5" font-weight="700" fill="#5b6478">
-    <text x="476" y="64">Source</text>
-    <text x="590" y="64">Stat</text>
-    <text x="646" y="64">Op</text>
-    <text x="774" y="64" text-anchor="end">Amount</text>
-  </g>
-  <rect x="468" y="74" width="314" height="28" rx="5" fill="#e3f5ec"/>
-  <rect x="468" y="105" width="314" height="28" rx="5" fill="#e3f5ec"/>
-  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13">
-    <g fill="#0a6b48">
-      <text x="476" y="93">weapon</text>
-      <text x="590" y="93">atk</text>
-      <text x="646" y="93">Flat</text>
-      <text x="774" y="93" text-anchor="end">+19</text>
-      <text x="476" y="124">weapon</text>
-      <text x="590" y="124">str</text>
-      <text x="646" y="124">Flat</text>
-      <text x="774" y="124" text-anchor="end">+2</text>
-    </g>
-    <g fill="#1b2233">
-      <text x="476" y="155">war-cry</text>
-      <text x="590" y="155">atk</text>
-      <text x="646" y="155">Percent</text>
-      <text x="774" y="155" text-anchor="end">+25</text>
-    </g>
-  </g>
-  <text x="625" y="200" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" fill="#5b6478">Get(atk)</text>
-  <text x="625" y="230" text-anchor="middle" font-size="26" font-weight="700" fill="#002fa7">60</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 236" width="800" height="236" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif">
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#a0a0a0"/></marker>
+</defs>
+<rect x="0.5" y="0.5" width="799" height="235" rx="6" fill="#2b2b2b" stroke="#232323"/>
+<text x="400" y="28" font-size="12.5" fill="#d2d2d2" font-weight="700" text-anchor="middle">hero.ApplyModifiers(axe, removeSource: "weapon")</text>
+<rect x="16" y="48" width="320" height="88" rx="4" fill="#383838" stroke="#232323"/>
+<path d="M16.5 72.5 V52.5 a4 4 0 0 1 4 -4 H331.5 a4 4 0 0 1 4 4 V72.5 Z" fill="#4d4d4d"/>
+<text x="28" y="64.5" font-size="10.5" fill="#bdbdbd" font-weight="700">Source</text>
+<text x="138" y="64.5" font-size="10.5" fill="#bdbdbd" font-weight="700">Stat</text>
+<text x="192" y="64.5" font-size="10.5" fill="#bdbdbd" font-weight="700">Op</text>
+<text x="324" y="64.5" font-size="10.5" fill="#bdbdbd" font-weight="700" text-anchor="end">Amount</text>
+<rect x="20" y="76" width="312" height="26" rx="3" fill="#4a3536"/>
+<text x="28" y="93.5" font-size="12" fill="#ff878d">weapon</text>
+<text x="138" y="93.5" font-size="12" fill="#ff878d">atk</text>
+<text x="192" y="93.5" font-size="12" fill="#ff878d">Flat</text>
+<text x="324" y="93.5" font-size="12.5" fill="#ff878d" font-weight="700" text-anchor="end">+15</text>
+<path d="M26 89.5 H326" stroke="#ff878d" stroke-width="1.2"/>
+<text x="28" y="121.5" font-size="12" fill="#d2d2d2">war-cry</text>
+<text x="138" y="121.5" font-size="12" fill="#d2d2d2">atk</text>
+<text x="192" y="121.5" font-size="12" fill="#d2d2d2">Percent</text>
+<text x="324" y="121.5" font-size="12.5" fill="#d2d2d2" font-weight="700" text-anchor="end">+25</text>
+<rect x="464" y="48" width="320" height="116" rx="4" fill="#383838" stroke="#232323"/>
+<path d="M464.5 72.5 V52.5 a4 4 0 0 1 4 -4 H779.5 a4 4 0 0 1 4 4 V72.5 Z" fill="#4d4d4d"/>
+<text x="476" y="64.5" font-size="10.5" fill="#bdbdbd" font-weight="700">Source</text>
+<text x="586" y="64.5" font-size="10.5" fill="#bdbdbd" font-weight="700">Stat</text>
+<text x="640" y="64.5" font-size="10.5" fill="#bdbdbd" font-weight="700">Op</text>
+<text x="772" y="64.5" font-size="10.5" fill="#bdbdbd" font-weight="700" text-anchor="end">Amount</text>
+<rect x="468" y="76" width="312" height="26" rx="3" fill="#384c46"/>
+<text x="476" y="93.5" font-size="12" fill="#81e4bf">weapon</text>
+<text x="586" y="93.5" font-size="12" fill="#81e4bf">atk</text>
+<text x="640" y="93.5" font-size="12" fill="#81e4bf">Flat</text>
+<text x="772" y="93.5" font-size="12.5" fill="#81e4bf" font-weight="700" text-anchor="end">+19</text>
+<rect x="468" y="104" width="312" height="26" rx="3" fill="#384c46"/>
+<text x="476" y="121.5" font-size="12" fill="#81e4bf">weapon</text>
+<text x="586" y="121.5" font-size="12" fill="#81e4bf">str</text>
+<text x="640" y="121.5" font-size="12" fill="#81e4bf">Flat</text>
+<text x="772" y="121.5" font-size="12.5" fill="#81e4bf" font-weight="700" text-anchor="end">+2</text>
+<text x="476" y="149.5" font-size="12" fill="#d2d2d2">war-cry</text>
+<text x="586" y="149.5" font-size="12" fill="#d2d2d2">atk</text>
+<text x="640" y="149.5" font-size="12" fill="#d2d2d2">Percent</text>
+<text x="772" y="149.5" font-size="12.5" fill="#d2d2d2" font-weight="700" text-anchor="end">+25</text>
+<path d="M350 104 L450 104" fill="none" stroke="#a0a0a0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="176" y="162" font-size="11.5" fill="#a0a0a0" text-anchor="middle">Get(atk)</text>
+<text x="176" y="190" font-size="24" fill="#d2d2d2" font-weight="700" text-anchor="middle">50</text>
+<text x="624" y="190" font-size="11.5" fill="#a0a0a0" text-anchor="middle">Get(atk)</text>
+<text x="624" y="218" font-size="24" fill="#81e4bf" font-weight="700" text-anchor="middle">60</text>
 </svg>
