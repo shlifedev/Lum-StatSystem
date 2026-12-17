@@ -21,6 +21,7 @@ public sealed class StatRegistry
 
     // Freeze orders indices so each source is evaluated before its targets.
     private int[] _evalOrder = [];
+    private int[][] _targetsBySource = [];
     // Each target index maps to its incoming rules.
     private StatScalingRule[][] _scalingsByTarget = [];
     // Display order is independent of evaluation order.
@@ -188,6 +189,8 @@ public sealed class StatRegistry
 
     internal StatScalingRule[] GetScalingsForTarget(int targetIndex) => _scalingsByTarget[targetIndex];
 
+    internal ReadOnlySpan<int> GetTargetsForSource(int index) => _targetsBySource[index];
+
     /// <summary>
     /// Returns the key at a registration index, including indices read from <c>EvalOrder</c>.
     /// </summary>
@@ -258,6 +261,11 @@ public sealed class StatRegistry
         }
 
         _evalOrder = order;
+        _targetsBySource = new int[Count][];
+        for (int index = 0; index < Count; index++)
+        {
+            _targetsBySource[index] = targets[index]?.Distinct().ToArray() ?? Array.Empty<int>();
+        }
     }
 
     private string GetCyclePath(int[] incoming)

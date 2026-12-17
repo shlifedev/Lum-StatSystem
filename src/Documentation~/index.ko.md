@@ -8,7 +8,7 @@
 
 `Freeze()`는 의존 관계를 위상정렬하고 대상별 연동과 표시 순서를 저장한다. 순환이 있으면 실제 경로를 포함한 `InvalidDataException`이 발생한다. 동결 후에는 정의를 추가할 수 없다. `StatKey`는 생성한 레지스트리에서만 유효하다. 저장할 때는 ID를 사용하고 복원할 때는 `GetKey` 또는 `TryGetKey`로 다시 찾는다.
 
-`StatCollection`은 동결된 레지스트리를 받아 기본값으로 시작한다. `SetBase`와 `ApplyModifiers`로 값을 바꾼 뒤 첫 최종값 조회에서 전체를 계산한다. 입력이 그대로면 `Get`은 캐시를 읽는다. `GetBreakdown`은 필요할 때 전체 캐시를 먼저 갱신한 뒤 요청한 스탯을 다시 계산해 입력값과 단계별 결과를 기록한다. 화면에는 `StatText.FormatBreakdown(detail, " · ")`을 사용할 수 있다.
+`StatCollection`은 동결된 레지스트리를 받아 기본값으로 시작한다. 최초 조회에서 모든 스탯을 계산한다. `SetBase`나 `ApplyModifiers`로 입력을 바꾸면 다음 조회에서 위상 정렬 순서를 훑으며 표시된 스탯만 계산한다. 최종값이 달라질 때만 직접 연결된 대상에 변경을 표시한다. 입력이 그대로면 `Get`은 캐시를 읽는다. `GetBreakdown`은 필요할 때 캐시를 먼저 갱신한 뒤 요청한 스탯을 다시 계산해 입력값과 단계별 결과를 기록한다. 화면에는 `StatText.FormatBreakdown(detail, " · ")`을 사용할 수 있다.
 
 `StatText.FormatAmount`와 `StatText.FormatBreakdown`은 기본적으로 영어 레이블을 사용한다. 세 번째 인자에 `StatTextLabels`를 전달하면 게임에 맞게 레이블을 바꿀 수 있다. 스탯과 분류의 이름은 프로젝트 데이터에서 가져온다.
 

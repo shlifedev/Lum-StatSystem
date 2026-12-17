@@ -3,7 +3,7 @@ title: Performance
 description: Benchmark comparison between a handwritten C# stat block and Lumera StatSystem.
 ---
 
-Replacing handwritten stat code with `Lumera StatSystem` adds almost no runtime overhead. Reads, base value changes, and equipment swaps stay in the same nanosecond-to-microsecond range with zero heap allocation.
+The table reports the earlier full-recalculation implementation. With partial recalculation, the cost of an update depends on how many stats it affects.
 
 ## Benchmark results
 
@@ -22,8 +22,8 @@ In a 60 FPS game (16.67 ms per frame), updating 50 units and reading combat stat
 
 ## Why overhead stays low
 
-- `Freeze()` computes the topological order once and stores it as a flat `int[]` (`EvalOrder`). Runtime recalculation loops over that array with no graph traversal.
-- `SetBase` and `ApplyModifiers` only mark the collection as dirty. Recalculation runs once on the next `Get`, and later reads return directly from the cached array.
+- `Freeze()` computes the topological order once and stores it as a flat `int[]` (`EvalOrder`). It also records the direct targets of each stat.
+- After the initial evaluation, `SetBase` and `ApplyModifiers` mark individual stats. The next `Get` or `GetBreakdown` scans the full order once, skips unmarked stats, and marks direct targets only when a final value changes.
 - Intermediate math runs in a stack struct (`SStatCalculation`) on an `Int128` fast path, so cached reads, base updates, and steady-state modifier swaps allocate 0 B.
 - The first modifier added to a stat allocates one internal `List<StatModifier>` and reuses it afterward. Only `CreatePreview` and `GetBreakdown` allocate per call, so keep those in UI tooltips and menus rather than frame loops.
 

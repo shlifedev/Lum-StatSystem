@@ -14,7 +14,8 @@ public sealed class StatCollection
     private readonly int[] _baseValues;
     private readonly List<StatModifier>?[] _modifiers;
     private readonly int[] _cachedFinal;
-    private bool _isDirty = true;
+    private readonly bool[] _dirty;
+    private bool _hasDirtyStats = true;
 
     public StatRegistry Registry => _registry;
 
@@ -55,14 +56,16 @@ public sealed class StatCollection
         _baseValues = new int[count];
         _modifiers = new List<StatModifier>?[count];
         _cachedFinal = new int[count];
+        _dirty = new bool[count];
         for (int index = 0; index < count; index++)
         {
             _baseValues[index] = registry.GetDefAt(index).DefaultValue;
+            _dirty[index] = true;
         }
     }
 
     /// <summary>
-    /// Returns the final value. The first read after a change recalculates all stats in dependency order.
+    /// Returns the final value. After the initial evaluation, only changed stats and affected targets are recalculated.
     /// </summary>
     public int Get(StatKey stat)
     {
@@ -81,6 +84,9 @@ public sealed class StatCollection
     {
         var preview = new StatCollection(_registry);
         _baseValues.CopyTo(preview._baseValues, 0);
+        _cachedFinal.CopyTo(preview._cachedFinal, 0);
+        _dirty.CopyTo(preview._dirty, 0);
+        preview._hasDirtyStats = _hasDirtyStats;
         for (int index = 0; index < _modifiers.Length; index++)
         {
             if (_modifiers[index] is { Count: > 0 } list)
@@ -90,7 +96,7 @@ public sealed class StatCollection
         }
 
         preview.ApplyModifiers(modifiers, removeSource);
-        preview.Recalculate();
+        preview.EnsureCalculated();
         return preview;
     }
 
@@ -138,7 +144,7 @@ public sealed class StatCollection
         }
 
         _baseValues[statIndex] = value;
-        _isDirty = true;
+        MarkDirty(statIndex);
     }
 
     /// <summary>
@@ -190,7 +196,7 @@ public sealed class StatCollection
                     return false;
                 }
 
-                _isDirty = true;
+                MarkDirty(modifier.Stat.Index);
                 if (remove)
                 {
                     list.RemoveAt(index);
@@ -235,16 +241,16 @@ public sealed class StatCollection
         }
 
         list.Insert(position, modifier);
-        _isDirty = true;
+        MarkDirty(modifier.Stat.Index);
         return true;
     }
 
     private bool RemoveModifiers(string source)
     {
         bool changed = false;
-        foreach (List<StatModifier>? list in _modifiers)
+        for (int statIndex = 0; statIndex < _modifiers.Length; statIndex++)
         {
-            if (list == null)
+            if (_modifiers[statIndex] is not { Count: > 0 } list)
             {
                 continue;
             }
@@ -254,18 +260,24 @@ public sealed class StatCollection
                 if (list[index].Source == source)
                 {
                     list.RemoveAt(index);
+                    MarkDirty(statIndex);
                     changed = true;
                 }
             }
         }
 
-        _isDirty |= changed;
         return changed;
+    }
+
+    private void MarkDirty(int index)
+    {
+        _dirty[index] = true;
+        _hasDirtyStats = true;
     }
 
     private void EnsureCalculated()
     {
-        if (_isDirty)
+        if (_hasDirtyStats)
         {
             Recalculate();
         }
@@ -275,15 +287,32 @@ public sealed class StatCollection
     {
         foreach (int index in _registry.EvalOrder)
         {
+            if (!_dirty[index])
+            {
+                continue;
+            }
+
             StatDef def = _registry.GetDefAt(index);
             StatScalingRule[] rules = _registry.GetScalingsForTarget(index);
             List<StatModifier>? modifiers = _modifiers[index];
-            _cachedFinal[index] = rules.Length == 0 && modifiers is not { Count: > 0 }
+            int value = rules.Length == 0 && modifiers is not { Count: > 0 }
                 ? Math.Clamp(_baseValues[index], def.MinValue, def.MaxValue ?? int.MaxValue)
                 : Calculate(index, def, rules, modifiers, null);
+            _dirty[index] = false;
+            if (value == _cachedFinal[index])
+            {
+                continue;
+            }
+
+            _cachedFinal[index] = value;
+            // All targets come later in this pass, even when several sources feed the same stat.
+            foreach (int target in _registry.GetTargetsForSource(index))
+            {
+                _dirty[target] = true;
+            }
         }
 
-        _isDirty = false;
+        _hasDirtyStats = false;
     }
 
     private int Calculate(int index, StatDef def, StatScalingRule[] rules, List<StatModifier>? modifiers, StatBreakdown? breakdown)

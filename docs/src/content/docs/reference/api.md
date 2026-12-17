@@ -54,8 +54,8 @@ Create one per character, item, or unit.
 
 | Call | Cost |
 | --- | --- |
-| `SetBase`, `ApplyModifiers` | Store the change and put off recalculation until the next `Get`. Safe to call frequently. |
-| `Get` | The first read after a change recalculates **all** stats once. Subsequent reads return a cached `int`. |
+| `SetBase`, `ApplyModifiers` | Mark changed stats for the next `Get` or `GetBreakdown`. |
+| `Get` | The first read evaluates all stats. After changes, a single scan of the evaluation order recalculates only affected stats. Unchanged reads return a cached `int`. |
 | `GetBreakdown`, `CreatePreview` | Allocate objects. Use them for tooltips and menus rather than every frame. |
 
 Final values are `int`. Intermediate steps use wider integers, so large products clamp to the bounds instead of overflowing.

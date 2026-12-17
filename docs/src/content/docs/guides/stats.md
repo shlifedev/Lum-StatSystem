@@ -81,7 +81,7 @@ hero.Get(regen);       // 5 (hp changed, so regen follows)
 
 ## Freeze
 
-`Freeze()` locks the registry as read-only and topologically sorts all scaling rules once so every source stat runs before its targets. The numbered badges above show this fixed order, which runtime recalculation simply loops through without traversing a graph.
+`Freeze()` locks the registry as read-only and topologically sorts all scaling rules once so every source stat runs before its targets. The numbered badges above show this fixed order. After the first evaluation, a change to `vit` marks `hp` for recalculation only if the final `vit` changes. If the final `hp` stays the same, this change stops there and `regen` keeps its cached value.
 
 - Before `Freeze`: `Register` and `AddScaling` work, and `new StatCollection(registry)` throws.
 - After `Freeze`: the registry is read-only and safe to share across collections.
