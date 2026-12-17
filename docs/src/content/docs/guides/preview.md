@@ -56,7 +56,7 @@ StatBreakdown detail = hero.GetBreakdown(atk);
 string text = StatText.FormatBreakdown(detail, "\n");
 ```
 
-For the [four-modifier example](/guides/modifiers/#the-order), `text` produces:
+For the [four-modifier example](../modifiers/#the-order), `text` produces:
 
 ```text
 Base 5

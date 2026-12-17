@@ -2,6 +2,9 @@ import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 
 export default defineConfig({
+  site: 'https://shlifedev.github.io',
+  base: '/Lum-StatSystem/',
+  trailingSlash: 'always',
   devToolbar: { enabled: false },
   integrations: [
     starlight({

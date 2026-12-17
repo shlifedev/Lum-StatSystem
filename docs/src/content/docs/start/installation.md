@@ -54,4 +54,4 @@ int value = new StatCollection(registry).Get(hp); // 50
 
 ## Optional: Stat Graph window
 
-The Editor window is compiled only when enabled. Add `LUMERA_STATS_EDITOR` to **Project Settings > Player > Other Settings > Scripting Define Symbols**, then see [Stat Graph](/guides/stat-graph/).
+The Editor window is compiled only when enabled. Add `LUMERA_STATS_EDITOR` to **Project Settings > Player > Other Settings > Scripting Define Symbols**, then see [Stat Graph](../../guides/stat-graph/).

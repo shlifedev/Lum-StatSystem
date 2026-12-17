@@ -54,4 +54,4 @@ int value = new StatCollection(registry).Get(hp); // 50
 
 ## 선택: Stat Graph 창
 
-에디터 창은 심볼을 넣었을 때만 컴파일됩니다. **Project Settings > Player > Other Settings > Scripting Define Symbols**에 `LUMERA_STATS_EDITOR`를 추가한 뒤 [Stat Graph](/ko/guides/stat-graph/)를 보세요.
+에디터 창은 심볼을 넣었을 때만 컴파일됩니다. **Project Settings > Player > Other Settings > Scripting Define Symbols**에 `LUMERA_STATS_EDITOR`를 추가한 뒤 [Stat Graph](../../guides/stat-graph/)를 보세요.

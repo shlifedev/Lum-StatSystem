@@ -56,7 +56,7 @@ StatBreakdown detail = hero.GetBreakdown(atk);
 string text = StatText.FormatBreakdown(detail, "\n");
 ```
 
-[수정자 네 개 예제](/ko/guides/modifiers/#적용-순서)에서 `text`를 찍어 보면 아래처럼 나옵니다.
+[수정자 네 개 예제](../modifiers/#적용-순서)에서 `text`를 찍어 보면 아래처럼 나옵니다.
 
 ```text
 Base 5

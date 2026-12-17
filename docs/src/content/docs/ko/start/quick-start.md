@@ -28,7 +28,7 @@ StatKey atk = registry.Register(
 registry.AddScaling(str, atk, per: 1, amount: 2, EStatOperation.Flat);
 ```
 
-여기서 `EStatOperation.Flat`은 고정값을 그대로 더하는 연산입니다. 퍼센트나 곱연산 같은 나머지 연산은 [수정자](/ko/guides/modifiers/)에 정리되어 있습니다.
+여기서 `EStatOperation.Flat`은 고정값을 그대로 더하는 연산입니다. 퍼센트나 곱연산 같은 나머지 연산은 [수정자](../../guides/modifiers/)에 정리되어 있습니다.
 
 ## 3. 동결
 
@@ -73,6 +73,6 @@ hero.Get(atk);        // 40 = 5 + 20 + 15
 
 ## 다음
 
-- [스탯과 연동](/ko/guides/stats/): `StatDef` 필드 전체와 `per`·`amount` 계산 방식
-- [수정자](/ko/guides/modifiers/): 퍼센트, 곱연산, 감쇠, 상한·하한
-- [장비와 버프](/ko/guides/sources/): 출처별로 수정자를 바꾸고 빼는 방법
+- [스탯과 연동](../../guides/stats/): `StatDef` 필드 전체와 `per`·`amount` 계산 방식
+- [수정자](../../guides/modifiers/): 퍼센트, 곱연산, 감쇠, 상한·하한
+- [장비와 버프](../../guides/sources/): 출처별로 수정자를 바꾸고 빼는 방법

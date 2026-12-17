@@ -1,6 +1,6 @@
 # Lumera StatSystem
 
-[한국어](README.ko.md)
+[Documentation](https://shlifedev.github.io/Lum-StatSystem/) · [한국어](README.ko.md)
 
 Define stat scaling rules once and manage per-instance base values, modifiers, and calculated results. The optional Stat Graph window lets you inspect links and live calculations in Unity.
 

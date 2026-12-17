@@ -62,7 +62,7 @@ registry.AddScaling(source, target, per, amount, op);
 ```
 
 - `source`는 수정자까지 모두 반영된 `source` 스탯의 **최종값**입니다.
-- `op`는 기여량을 적용하는 방식입니다(`Flat`은 고정값, `Percent`는 퍼센트). [연산 7종](/ko/guides/modifiers/)을 모두 쓸 수 있습니다.
+- `op`는 기여량을 적용하는 방식입니다(`Flat`은 고정값, `Percent`는 퍼센트). [연산 7종](../modifiers/)을 모두 쓸 수 있습니다.
 - `per`에 못 미치는 나머지는 버립니다. `per: 5`일 때 Strength가 14여도 2단계(`14 ÷ 5 = 2`)만 적용됩니다.
 
 ```csharp

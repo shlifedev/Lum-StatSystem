@@ -62,7 +62,7 @@ contribution = amount × (source ÷ per)      // integer division, remainder dro
 ```
 
 - `source` uses the **final** value of the source stat, including its modifiers.
-- `op` sets how the contribution applies (`Flat` adds points, `Percent` adds a percentage). All seven [operations](/guides/modifiers/) work here.
+- `op` sets how the contribution applies (`Flat` adds points, `Percent` adds a percentage). All seven [operations](../modifiers/) work here.
 - Remainder points are ignored: with `per: 5`, Strength 14 still counts as 2 steps (`14 ÷ 5 = 2`).
 
 ```csharp

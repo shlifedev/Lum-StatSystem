@@ -1,6 +1,6 @@
 # Lumera StatSystem
 
-[English](README.md)
+[한국어 문서](https://shlifedev.github.io/Lum-StatSystem/ko/) · [English](README.md)
 
 스탯의 연동 순서를 한 번 정하고 인스턴스별로 기본값, 수정자, 계산 결과를 관리한다. Unity에서 선택 기능인 Stat Graph를 켜면 계산과 연동을 확인할 수 있다.
 

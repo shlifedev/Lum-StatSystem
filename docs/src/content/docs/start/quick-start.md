@@ -28,7 +28,7 @@ StatKey atk = registry.Register(
 registry.AddScaling(str, atk, per: 1, amount: 2, EStatOperation.Flat);
 ```
 
-`EStatOperation.Flat` adds a plain number. Percentages, multipliers, and bounds are covered in [Modifiers](/guides/modifiers/).
+`EStatOperation.Flat` adds a plain number. Percentages, multipliers, and bounds are covered in [Modifiers](../../guides/modifiers/).
 
 ## 3. Freeze
 
@@ -73,6 +73,6 @@ hero.Get(atk);        // 40 = 5 + 20 + 15
 
 ## Next
 
-- [Stats and scaling](/guides/stats/): every `StatDef` field and how `per` and `amount` work.
-- [Modifiers](/guides/modifiers/): percentages, multipliers, diminishing returns, and bounds.
-- [Equipment and buffs](/guides/sources/): replacing and removing modifiers by source.
+- [Stats and scaling](../../guides/stats/): every `StatDef` field and how `per` and `amount` work.
+- [Modifiers](../../guides/modifiers/): percentages, multipliers, diminishing returns, and bounds.
+- [Equipment and buffs](../../guides/sources/): replacing and removing modifiers by source.
