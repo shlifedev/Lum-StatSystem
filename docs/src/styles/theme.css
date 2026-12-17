@@ -1,0 +1,43 @@
+:root {
+  --sl-font: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --sl-color-accent-low: #152853;
+  --sl-color-accent: #87acff;
+  --sl-color-accent-high: #c9dcff;
+  --sl-content-width: 46rem;
+  --sl-sidebar-width: 17rem;
+}
+
+:root[data-theme='light'] {
+  --sl-color-bg: #fff;
+  --sl-color-bg-nav: #fff;
+  --sl-color-bg-sidebar: #f7f7f8;
+  --sl-color-accent-low: #e9efff;
+  --sl-color-accent: #002fa7;
+  --sl-color-accent-high: #002fa7;
+}
+
+.site-title {
+  color: var(--sl-color-white);
+  letter-spacing: -0.035em;
+  gap: 0.55rem;
+}
+
+.site-title::before {
+  content: '';
+  width: 1.25em;
+  height: 1.25em;
+  background: url('/mark.svg') center / contain no-repeat;
+}
+
+h1, h2 {
+  letter-spacing: -0.035em;
+}
+
+.sl-markdown-content {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+:lang(ko) .sl-markdown-content {
+  word-break: keep-all;
+}

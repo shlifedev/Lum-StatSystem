@@ -1,21 +1,23 @@
 # Lumera Stats
 
-스탯의 연동 순서를 한 번 정하고 인스턴스별로 기본값, 수정자, 계산 결과를 관리한다. Unity 편집기에서는 **Tools > Lumera > Stat Graph**로 계산과 연동을 확인한다.
+[한국어](README.ko.md)
 
-## 설치
+Define stat scaling rules once and manage per-instance base values, modifiers, and calculated results. In the Unity Editor, open **Tools > Lumera > Stat Graph** to inspect links and live calculations.
 
-- Unity 7000.0 계열에서는 Package Manager의 **Install package from disk**로 [src/package.json](src/package.json)을 선택한다. Git으로 설치할 때는 패키지 하위 경로 `?path=/src`를 사용한다.
-- 자체 asmdef를 사용하면 런타임에서 `Lumera.Stats`를 참조한다. 그래프에 데이터를 제공하는 Editor 전용 asmdef에는 `Lumera.Stats`와 `Lumera.Stats.Editor`를 참조한다.
-- .NET 10에서는 [Lumera.Stats.csproj](dotnet/Lumera.Stats/Lumera.Stats.csproj)를 참조한다. Unity와 동일한 [런타임 소스](src/Runtime)를 빌드한다.
+## Installation
 
-## 사용 예시
+- **Unity 7000.0** — Open Package Manager, choose **Install package from disk**, and select [src/package.json](src/package.json). When installing from a Git URL, append the package subpath `?path=/src`.
+- **Assembly definitions** — Reference `Lumera.Stats` from runtime assemblies. Reference both `Lumera.Stats` and `Lumera.Stats.Editor` from Editor-only assemblies that supply graph data.
+- **.NET 10** — Reference [Lumera.Stats.csproj](dotnet/Lumera.Stats/Lumera.Stats.csproj) to build the same [runtime source](src/Runtime) used by Unity.
+
+## Quick example
 
 ```csharp
 using Lumera.Stats;
 
 var registry = new StatRegistry();
-StatKey cells = registry.Register(new StatDef { Id = "cells", Name = "전지 수", DefaultValue = 4 });
-StatKey power = registry.Register(new StatDef { Id = "power", Name = "출력", DefaultValue = 50 });
+StatKey cells = registry.Register(new StatDef { Id = "cells", Name = "Cells", DefaultValue = 4 });
+StatKey power = registry.Register(new StatDef { Id = "power", Name = "Power", DefaultValue = 50 });
 registry.AddScaling(cells, power, 1, 10, EStatOperation.Flat);
 registry.Freeze();
 
@@ -30,6 +32,10 @@ values.ApplyModifiers(upgrades);
 StatBreakdown detail = values.GetBreakdown(power);
 ```
 
-전지 4개의 기여도는 40이다. 출력은 90이고 모터를 적용하면 108이다. 인스턴스마다 `StatCollection`을 만들고 동결된 `StatRegistry`를 공유한다.
+Four cells contribute 40 flat power, so `current` is **90**. Applying the 20% multiplier raises `projected` and `detail.FinalValue` to **108**. Create one `StatCollection` per instance and share the frozen `StatRegistry`.
 
-[계산 순서, 출처 제거와 편집기 연결 방법](src/Documentation~/index.md) · [내장 예제](src/Editor/SampleStatGraphSource.cs)
+## Documentation
+
+- [Unity package guide](src/Documentation~/index.md) — Evaluation order, modifiers, source removal, and Editor graph integration.
+- [Built-in sample](src/Editor/SampleStatGraphSource.cs) — Sample `IStatGraphSource` with cells, efficiency, power, and range.
+- [Documentation site](docs/) — Run `npm ci` and `npm run dev` in `docs/`. Open `/` for English or `/ko/` for Korean.

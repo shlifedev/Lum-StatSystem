@@ -3,3 +3,6 @@ bin/
 obj/
 .idea/
 .vs/
+/docs/node_modules/
+/docs/.astro/
+/docs/dist/

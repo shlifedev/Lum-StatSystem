@@ -1,39 +1,41 @@
-# Lumera Stats 사용법
+# Lumera Stats Guide
 
-## 정의와 인스턴스
+[한국어](index.ko.md)
 
-`StatRegistry.Register`로 각 `StatDef`를 등록하고, 돌려받은 키로 `AddScaling`을 호출한다. 이름과 ID는 필수다. 분류는 임의 문자열이며 필수 스탯이나 지정된 분류는 없다. 기본값과 하한은 생략하면 0이다. 음수를 허용하려면 `MinValue`를 지정한다.
+## Definitions and instances
 
-`Freeze()`는 의존 관계를 위상정렬하고 대상별 연동과 표시 순서를 저장한다. 순환이 있으면 실제 경로를 포함한 `InvalidDataException`이 발생한다. 동결 후에는 정의를 추가할 수 없다. `StatKey`는 생성한 레지스트리에서만 유효하다. 저장할 때는 ID를 사용하고 복원할 때는 `GetKey` 또는 `TryGetKey`로 다시 찾는다.
+Register each `StatDef` with `StatRegistry.Register`, then pass the returned `StatKey` handles to `AddScaling`. Both `Id` and `Name` are required and cannot be whitespace. `Category` can be any non-null string (empty by default), and Lumera Stats imposes no mandatory stats or fixed categories. `DefaultValue` and `MinValue` default to 0, while `MaxValue` defaults to `null` (unbounded up to `int.MaxValue`). Set a negative `MinValue` if a stat should allow negative results.
 
-`StatCollection`은 동결된 레지스트리를 받아 기본값으로 시작한다. `SetBase`와 `ApplyModifiers`로 값을 바꾼 뒤 첫 최종값 조회에서 전체를 계산한다. 입력이 그대로면 `Get`은 캐시를 읽는다. `GetBreakdown`은 요청한 스탯만 같은 계산기로 다시 평가하여 내역을 만든다. 화면에는 `StatText.FormatBreakdown(detail, " · ")`을 사용할 수 있다.
+`Freeze()` topologically sorts dependencies, groups scaling rules per target, and stores the display order (`Order`, then ordinal `Id`). If a cycle exists, `Freeze()` throws `InvalidDataException` containing the cycle path. Once frozen, `Register` and `AddScaling` throw `InvalidOperationException`. Each `StatKey` is valid only inside the registry that created it. Persist `StatDef.Id` in save data and resolve keys later with `GetKey` or `TryGetKey`.
 
-## 연동과 연산
+`StatCollection` takes a frozen `StatRegistry` and starts every stat at its `DefaultValue`. After changes via `SetBase` or `ApplyModifiers`, the first call to `Get` recalculates all stats in topological order. When inputs have not changed, `Get` returns the cached value directly. `GetBreakdown` refreshes the cache if needed, then re-evaluates the requested stat to capture its inputs and intermediate values in a `StatBreakdown` snapshot. You can also format a breakdown string with `StatText.FormatBreakdown(detail, " · ")`.
 
-각 연동의 입력은 원본 스탯 최종값을 양수 단위 `Per`로 나눈 정수 몫과 `Amount`의 곱이다. 몫이 0이면 건너뛴다. 점감은 음수 몫도 건너뛴다. 같은 두 스탯 사이의 연동은 모두 계산에 포함한다.
+## Scaling and operations
 
-| 연산 | 단위와 합성 방식 |
+Each scaling rule divides the source stat's final value by the positive integer `Per` using integer division, then multiplies the quotient by `Amount`. A quotient of 0 is skipped. `Diminishing` also skips negative quotients. Multiple scaling rules between the same pair of stats are all included.
+
+| Operation | Unit and combination rule |
 | --- | --- |
-| `Flat` | 모든 고정값을 기본값에 더한다. |
-| `Percent` | 합산한 비율을 적용한다. 20과 30은 1.5배다. |
-| `Multiply` | 각 비율을 별도로 곱한다. 20과 30은 1.2 × 1.3배다. |
-| `Diminishing` | 양수 입력마다 계수 k를 입력값의 100분의 1로 환산하고 직전 값에 `1 − exp(−Σk)`를 곱한다. 100에 20 두 개를 적용하면 32다. |
-| `Override` | 연동을 먼저, 수정자를 나중에 적용한다. 같은 우선순위에서는 마지막으로 설정한 값이 남는다. |
-| `Min`, `Max` | 가장 큰 하한과 가장 작은 상한을 적용한다. 정의 범위를 벗어날 수 없고 상하한이 충돌하면 상한을 우선한다. |
+| `Flat` | Adds all flat amounts to the base value. |
+| `Percent` | Sums all percentages into one factor. Values of 20 and 30 multiply by 1.5. |
+| `Multiply` | Multiplies each ratio separately. Values of 20 and 30 multiply by 1.2 × 1.3. |
+| `Diminishing` | Sums positive inputs into coefficient `k = sum / 100` and multiplies the prior stage by `1 − exp(−k)`. Two inputs of 20 on 100 yield 32. |
+| `Override` | Applies scaling rules first and modifiers second. Within equal priority, the last value set wins. |
+| `Min`, `Max` | Applies the highest `Min` and lowest `Max`. Neither can exceed `StatDef` bounds, and `Max` wins if they conflict. |
 
-표의 위에서 아래 순서로 처리한다. 합산율, 곱연산, 점감은 각 단계를 마칠 때 0 방향으로 소수부를 버린다. 여러 출처의 덮어쓰기 순서를 고정하려면 레지스트리 생성자에 안정적인 출처 비교 함수를 전달한다. 비교 결과가 양수인 쪽이 우선한다.
+Operations run in table order from top to bottom. `Percent`, `Multiply`, and `Diminishing` truncate fractional remainders toward zero at the end of their stage. To control override precedence across sources, pass a `Comparison<string>` to `new StatRegistry(overrideOrder)` where a positive comparison result takes higher priority.
 
-## 수정자와 미리보기
+## Modifiers and previews
 
-같은 출처·스탯·연산은 하나의 수정자다. 같은 값을 다시 설정하면 그대로 유지한다. `Flat`, `Percent`, `Multiply`, `Diminishing`의 0은 해당 수정자를 제거한다. `Override`, `Min`, `Max`의 0은 유효한 값이다. `GetModifier`는 미등록일 때 `null`을 반환한다.
+A `(Source, Stat, Op)` tuple identifies one modifier slot. Reapplying a single unchanged modifier returns `false`. An amount of 0 removes the modifier for `Flat`, `Percent`, `Multiply`, and `Diminishing`, while 0 remains an active value for `Override`, `Min`, and `Max`. Negative amounts are rejected for `Diminishing`. `GetModifier` returns `null` when a modifier is not registered.
 
-`ApplyModifiers(changes, removeSource)`는 지정한 출처를 먼저 제거하고 변경을 한 번에 적용한다. 제거만 하려면 첫 인자로 `ReadOnlySpan<StatModifier>.Empty`를 전달한다. `CreatePreview(changes, removeSource)`는 기본값과 수정자 목록을 독립적으로 복사하고 같은 규칙으로 계산한다. 원본에는 영향을 주지 않는다.
+`ApplyModifiers(changes, removeSource)` validates every entry first, removes all modifiers matching `removeSource`, and applies `changes` in one pass. Pass `ReadOnlySpan<StatModifier>.Empty` as the first argument to only remove a source. `CreatePreview(changes, removeSource)` copies base values and modifiers into an independent `StatCollection` and evaluates the same rules without touching the original.
 
-## 프로젝트 데이터를 편집기에 연결하기
+## Connect project data to the Editor
 
-**Tools > Lumera > Stat Graph**를 연다. 왼쪽 상단에서 원본을 고른다. 프로젝트에 공급자가 없어도 내장된 동력 장치 예제로 시작할 수 있다.
+Open **Tools > Lumera > Stat Graph** and pick a source from the top-left dropdown. Even before adding a project source, the built-in power system sample (`예제 · 동력 장치`) is ready to inspect.
 
-프로젝트의 Editor 전용 폴더에 공개 무인자 생성자를 가진 `IStatGraphSource` 구현을 둔다. Unity가 `TypeCache`로 찾는다. 아래 예시의 `Load`에서 프로젝트가 사용하는 동결된 정의를 반환하면 된다.
+Add a class implementing `IStatGraphSource` with a public parameterless constructor inside an Editor-only assembly that references `Lumera.Stats` and `Lumera.Stats.Editor`. Unity discovers it automatically through `TypeCache`. Return a frozen registry from `Load()`.
 
 ```csharp
 using Lumera.Stats;
@@ -43,13 +45,13 @@ namespace Example.Editor;
 
 public sealed class FlightStatsSource : IStatGraphSource
 {
-    public string Name => "비행 장치";
+    public string Name => "Flight unit";
 
     public StatGraphData Load()
     {
         var registry = new StatRegistry();
-        StatKey mass = registry.Register(new StatDef { Id = "mass", Name = "질량", DefaultValue = 20 });
-        StatKey fuel = registry.Register(new StatDef { Id = "fuel", Name = "연료 소모량", DefaultValue = 2 });
+        StatKey mass = registry.Register(new StatDef { Id = "mass", Name = "Mass", DefaultValue = 20 });
+        StatKey fuel = registry.Register(new StatDef { Id = "fuel", Name = "Fuel burn", DefaultValue = 2 });
         registry.AddScaling(mass, fuel, 5, 1, EStatOperation.Flat);
         registry.Freeze();
         return new StatGraphData { Registry = registry };
@@ -57,7 +59,7 @@ public sealed class FlightStatsSource : IStatGraphSource
 }
 ```
 
-- `Registry`에는 스탯이 하나 이상 있어야 한다. `BaseValues`는 ID별 시뮬레이션 초기값, `CategoryNames`는 분류별 표시 이름을 선택적으로 지정한다.
-- 스탯을 선택하면 직접 연결된 입력과 출력이 보인다. 받는 영향과 주는 영향 버튼으로 간접 연결을 추적한다.
-- 시뮬레이션에서 빈 곳을 우클릭해 노드를 추가하고 + 포트를 다른 노드로 끌어 임시 연동을 만든다. 계수 버튼으로 편집하고 우클릭으로 삭제한다.
-- 원본은 읽기 전용이다. 임시 정의를 별도 레지스트리에서 동결할 수 있어야 반영한다. 시뮬레이션 토글은 편집을 유지한다. 원본 전환, 다시 읽기, 초기화, 창 닫기, 스크립트 리로드 시 임시 편집이 사라진다.
+- `Registry` must be frozen and contain at least one stat. Optional `BaseValues` sets starting simulation values by stat ID, and optional `CategoryNames` maps category keys to display labels.
+- Selecting a stat in the sidebar focuses its direct inputs and outputs. Use the incoming (**받는 영향**) and outgoing (**주는 영향**) buttons to trace indirect chains.
+- In Simulation (**시뮬레이션**) mode, right-click empty canvas space to create a temporary stat or place a hidden node, and drag a node's `+` port onto another node to create a temporary scaling link. Click a link label to edit it or right-click to delete it.
+- Original sources stay read-only. Temporary edits apply only if a separate candidate registry validates and freezes cleanly. Toggling Simulation keeps temporary edits, while switching sources, reloading, resetting, closing the window, or reloading scripts discards them.
