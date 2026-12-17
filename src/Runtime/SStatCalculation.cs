@@ -5,7 +5,7 @@ using System.Numerics;
 namespace Lumera.Stats;
 
 /// <summary>
-/// 능력치 하나의 연동과 수정치를 연산별로 모은다. 곱연산은 모든 비율을 곱한 뒤 한 번만 정수로 자른다.
+/// Accumulates scaling and modifiers for one stat. The multiply stage truncates only after combining all factors.
 /// </summary>
 internal struct SStatCalculation
 {
@@ -90,7 +90,7 @@ internal struct SStatCalculation
     {
         Int128 flat = baseValue + _flat;
         Int128 rate = 100 + _percent;
-        // 연동 규칙을 여러 개 합치면 중간 곱이 Int128의 범위를 넘을 수 있다.
+        // Combining multiple scaling rules can push the intermediate product beyond the Int128 range.
         Int128 percent = flat >= long.MinValue && flat <= long.MaxValue && rate >= long.MinValue && rate <= long.MaxValue
             ? flat * rate / 100
             : Int128.CreateSaturating((BigInteger)flat * (BigInteger)rate / 100);
@@ -119,7 +119,7 @@ internal struct SStatCalculation
             }
         }
 
-        // 각 입력의 계수는 100분의 1 단위다. 같은 계수가 n번 들어오면 지수의 크기는 k × n이다.
+        // Coefficients use hundredths. Repeating the same coefficient n times gives an exponent of −k × n.
         Int128 diminished = multiplied;
         if (_diminishing > 0)
         {

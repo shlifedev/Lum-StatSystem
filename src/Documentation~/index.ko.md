@@ -10,6 +10,8 @@
 
 `StatCollection`은 동결된 레지스트리를 받아 기본값으로 시작한다. `SetBase`와 `ApplyModifiers`로 값을 바꾼 뒤 첫 최종값 조회에서 전체를 계산한다. 입력이 그대로면 `Get`은 캐시를 읽는다. `GetBreakdown`은 필요할 때 전체 캐시를 먼저 갱신한 뒤 요청한 스탯을 다시 계산해 입력값과 단계별 결과를 기록한다. 화면에는 `StatText.FormatBreakdown(detail, " · ")`을 사용할 수 있다.
 
+`StatText.FormatAmount`와 `StatText.FormatBreakdown`은 기본적으로 영어 레이블을 사용한다. 세 번째 인자에 `StatTextLabels`를 전달하면 게임에 맞게 레이블을 바꿀 수 있다. 스탯과 분류의 이름은 프로젝트 데이터에서 가져온다.
+
 ## 연동과 연산
 
 각 연동의 입력은 원본 스탯 최종값을 양수 단위 `Per`로 나눈 정수 몫과 `Amount`의 곱이다. 몫이 0이면 건너뛴다. 점감은 음수 몫도 건너뛴다. 같은 두 스탯 사이의 연동은 모두 계산에 포함한다.
@@ -33,9 +35,15 @@
 
 ## 프로젝트 데이터를 편집기에 연결하기
 
-**Tools > Lumera > Stat Graph**를 연다. 왼쪽 상단에서 원본을 고른다. 프로젝트에 공급자가 없어도 내장된 동력 장치 예제(`예제 · 동력 장치`)로 시작할 수 있다.
+내장 그래프는 기본적으로 꺼져 있다. 직접 편집기를 구현할 때는 `LUMERA_STATS_EDITOR`를 정의하지 않고 `Lumera.Stats`만 참조한다.
 
-프로젝트의 Editor 전용 폴더에 공개 무인자 생성자를 가진 `IStatGraphSource` 구현을 둔다. Unity가 `TypeCache`로 찾는다. 아래 예시의 `Load`에서 프로젝트가 사용하는 동결된 정의를 반환하면 된다.
+1. **Project Settings > Player > Other Settings > Scripting Define Symbols**에서 현재 빌드 대상에 `LUMERA_STATS_EDITOR`를 추가하고 적용한다.
+2. 재컴파일이 끝나면 **Tools > Lumera > Stat Graph**를 열고 왼쪽 상단에서 **Sample · Power System**을 선택한다.
+3. **Simulate**를 켜고 **Cells**를 4에서 5로 바꾼 뒤 Enter를 누른다. **Power**는 108에서 120으로, **Range**는 72에서 80으로 올라간다.
+
+프로젝트 공급자는 별도 Editor 전용 어셈블리에 둔다. `Lumera.Stats`와 `Lumera.Stats.Editor`를 참조하고 **Define Constraints**에 `LUMERA_STATS_EDITOR`를 추가한다. 심볼을 제거하면 그래프와 공급자가 함께 제외된다. 다른 편집기 도구는 별도 어셈블리에 둔다.
+
+공개 무인자 생성자를 가진 `IStatGraphSource` 구현을 추가한다. Unity가 `TypeCache`로 찾는다. `Load()`에서 프로젝트가 사용하는 동결된 레지스트리를 반환한다.
 
 ```csharp
 using Lumera.Stats;
@@ -60,6 +68,6 @@ public sealed class FlightStatsSource : IStatGraphSource
 ```
 
 - `Registry`는 동결되어 있어야 하며 스탯이 하나 이상 등록되어 있어야 한다. `BaseValues`는 ID별 시뮬레이션 초기값, `CategoryNames`는 분류별 표시 이름을 선택적으로 지정한다.
-- 사이드바에서 스탯을 선택하면 직접 연결된 입력과 출력이 보인다. **받는 영향**과 **주는 영향** 버튼으로 간접 연결을 추적한다.
-- **시뮬레이션**에서 빈 곳을 우클릭해 노드를 추가하고 `+` 포트를 다른 노드로 끌어 임시 연동을 만든다. 계수 버튼으로 편집하고 우클릭으로 삭제한다.
-- 원본은 읽기 전용이다. 임시 정의를 별도 레지스트리에서 동결할 수 있어야 반영한다. 시뮬레이션 토글은 편집을 유지한다. 원본 전환, 다시 읽기, 초기화, 창 닫기, 스크립트 리로드 시 임시 편집이 사라진다.
+- 사이드바에서 스탯을 선택하면 직접 연결된 입력과 출력이 보인다. **Inputs**와 **Outputs** 버튼으로 간접 연결을 추적한다.
+- **Simulate**를 켜고 빈 곳을 우클릭해 노드를 추가한다. `+` 포트를 다른 노드로 끌어 임시 연동을 만든다. 계수 버튼을 클릭해 편집하고 우클릭으로 삭제한다.
+- 원본은 읽기 전용이다. 임시 정의를 별도 레지스트리에서 동결할 수 있어야 반영한다. **Simulate**를 껐다 켜도 편집은 유지된다. 원본 전환, **Reload**, **Reset**, 창 닫기, 스크립트 리로드 시 임시 편집이 사라진다.

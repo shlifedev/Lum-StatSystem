@@ -4,7 +4,7 @@ using System;
 namespace Lumera.Stats;
 
 /// <summary>
-/// 등록한 레지스트리 안에서만 유효한 배열 인덱스다. 외부 저장에는 정의의 ID를 사용한다.
+/// An index valid only in its original registry. Persist the stat ID in save data.
 /// </summary>
 public readonly struct StatKey : IEquatable<StatKey>
 {

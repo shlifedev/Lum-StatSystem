@@ -5,40 +5,43 @@ using System.Text;
 namespace Lumera.Stats;
 
 /// <summary>
-/// 계산 내역과 수정치를 편집기와 게임 화면에서 같은 단위로 읽을 수 있게 표시한다.
+/// Optional label overrides for amounts and breakdowns. Unspecified labels use English.
+/// </summary>
+public readonly record struct StatTextLabels
+{
+    public string? Base { get; init; }
+    public string? Clamped { get; init; }
+    public string? DiminishingCoefficient { get; init; }
+    public string? Min { get; init; }
+    public string? Max { get; init; }
+}
+
+/// <summary>
+/// Formats modifiers and calculation stages using English labels unless the caller supplies its own.
 /// </summary>
 public static class StatText
 {
-    public static string GetOperationName(EStatOperation op) => op switch
-    {
-        EStatOperation.Flat => "고정값",
-        EStatOperation.Percent => "합산율",
-        EStatOperation.Multiply => "곱연산",
-        EStatOperation.Diminishing => "점감",
-        EStatOperation.Override => "덮어쓰기",
-        EStatOperation.Min => "하한",
-        EStatOperation.Max => "상한",
-        _ => throw new ArgumentOutOfRangeException(nameof(op))
-    };
+    public static string GetOperationName(EStatOperation op) =>
+        Enum.GetName(op) ?? throw new ArgumentOutOfRangeException(nameof(op));
 
-    public static string FormatAmount(EStatOperation op, long amount) => op switch
+    public static string FormatAmount(EStatOperation op, long amount, StatTextLabels labels = default) => op switch
     {
         EStatOperation.Flat => $"{amount:+0;-0;0}",
         EStatOperation.Percent => $"{amount:+0;-0;0}%",
         EStatOperation.Multiply => $"×{1m + amount / 100m:0.##}",
-        EStatOperation.Diminishing => $"점감 k={StatModifier.GetDiminishingCoefficient(amount):0.##}",
+        EStatOperation.Diminishing => $"{labels.DiminishingCoefficient ?? "Diminishing k"}={StatModifier.GetDiminishingCoefficient(amount):0.##}",
         EStatOperation.Override => $"={amount}",
-        EStatOperation.Min => $"하한 {amount}",
-        EStatOperation.Max => $"상한 {amount}",
+        EStatOperation.Min => $"{labels.Min ?? "Min"} {amount}",
+        EStatOperation.Max => $"{labels.Max ?? "Max"} {amount}",
         _ => throw new ArgumentOutOfRangeException(nameof(op))
     };
 
     /// <summary>
-    /// 연산 단계마다 적용한 출처와 수치, 최종 제한으로 달라진 값을 표시한다.
+    /// Lists contributions by stage and shows the clamped value when the bounds change the result.
     /// </summary>
-    public static string FormatBreakdown(StatBreakdown breakdown, string separator)
+    public static string FormatBreakdown(StatBreakdown breakdown, string separator, StatTextLabels labels = default)
     {
-        var builder = new StringBuilder($"기본 {breakdown.BaseValue}");
+        var builder = new StringBuilder($"{labels.Base ?? "Base"} {breakdown.BaseValue}");
         AppendStage(EStatOperation.Flat, breakdown.AfterFlat);
         AppendStage(EStatOperation.Percent, breakdown.AfterPercent);
         AppendStage(EStatOperation.Multiply, breakdown.AfterMultiply);
@@ -48,7 +51,7 @@ public static class StatText
         AppendStage(EStatOperation.Max, breakdown.MaxValue);
         if ((breakdown.OverrideValue ?? breakdown.AfterDiminishing) != breakdown.FinalValue)
         {
-            builder.Append($"{separator}범위 적용 → {breakdown.FinalValue}");
+            builder.Append($"{separator}{labels.Clamped ?? "Clamped"} → {breakdown.FinalValue}");
         }
 
         return builder.ToString();
@@ -67,7 +70,7 @@ public static class StatText
                 string name = entry.IsScaling
                     ? breakdown.Registry.GetDef(breakdown.Registry.GetKey(entry.Source)).Name
                     : entry.Source;
-                builder.Append($"{(found ? ", " : separator)}{name} {FormatAmount(op, entry.Amount)}");
+                builder.Append($"{(found ? ", " : separator)}{name} {FormatAmount(op, entry.Amount, labels)}");
                 found = true;
             }
 

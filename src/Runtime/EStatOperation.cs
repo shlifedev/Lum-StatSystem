@@ -2,7 +2,7 @@
 namespace Lumera.Stats;
 
 /// <summary>
-/// 고정값과 합산율을 적용한 뒤 개별 배율, 점감, 덮어쓰기, 상하한 순으로 계산한다.
+/// Operations run in declaration order, from flat additions through the final bounds.
 /// </summary>
 public enum EStatOperation : byte
 {

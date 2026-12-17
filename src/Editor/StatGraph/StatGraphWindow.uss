@@ -85,6 +85,7 @@
 .graph #dialog { width: 370px; max-height: 94%; background-color: var(--unity-colors-window-background); border-width: 1px; border-color: var(--unity-colors-button-background-hover); border-radius: 4px; }
 .graph #caption { margin: 0; padding: 11px 14px; font-size: 14px; -unity-font-style: bold; background-color: var(--unity-colors-toolbar-background); }
 .graph #form { padding: 11px; flex-shrink: 1; }
+.graph #form Label, .graph #caption { white-space: normal; }
 .graph #form .unity-base-field { margin: 4px 0; min-height: 24px; }
 .graph #form .unity-base-field__label { min-width: 94px; }
 .graph #error { color: #ff9b9e; margin: 0 12px 8px 12px; white-space: normal; }

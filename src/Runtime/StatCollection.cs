@@ -5,8 +5,8 @@ using System.Collections.Generic;
 namespace Lumera.Stats;
 
 /// <summary>
-/// 동결된 <c>StatRegistry</c>를 기준으로 인스턴스별 기본값과 수정자를 관리하며 위상정렬 순서로 지연 재계산한다.
-/// 능력치별로 수정자를 모아 두며 실제 계산과 미리보기, 상세 내역에 같은 계산 순서를 사용한다.
+/// Holds per-instance base values and modifiers for a frozen <c>StatRegistry</c> and evaluates them on demand.
+/// Live values, previews, and breakdowns use the same dependency order.
 /// </summary>
 public sealed class StatCollection
 {
@@ -19,7 +19,7 @@ public sealed class StatCollection
     public StatRegistry Registry => _registry;
 
     /// <summary>
-    /// 저장과 표시를 위해 능력치별로 적용 중인 수정자를 열거한다.
+    /// Enumerates active modifiers grouped by stat for saving and display.
     /// </summary>
     public IEnumerable<StatModifier> Modifiers
     {
@@ -39,7 +39,7 @@ public sealed class StatCollection
     }
 
     /// <summary>
-    /// 동결한 정의의 기본값으로 시작한다. 첫 조회 전에 필요한 기본값만 바꿀 수 있다.
+    /// Starts with the frozen definitions’ defaults. Set any custom base values before the first read.
     /// </summary>
     public StatCollection(StatRegistry registry)
     {
@@ -47,7 +47,7 @@ public sealed class StatCollection
 
         if (!registry.IsFrozen)
         {
-            throw new InvalidOperationException("StatCollection을 만들기 전에 StatRegistry.Freeze()를 호출해야 합니다.");
+            throw new InvalidOperationException("Call StatRegistry.Freeze() before creating a StatCollection.");
         }
 
         _registry = registry;
@@ -62,7 +62,7 @@ public sealed class StatCollection
     }
 
     /// <summary>
-    /// 입력이 바뀐 경우에만 전체 능력치를 순서대로 재계산한 뒤 최종값을 반환한다.
+    /// Returns the final value. The first read after a change recalculates all stats in dependency order.
     /// </summary>
     public int Get(StatKey stat)
     {
@@ -74,8 +74,8 @@ public sealed class StatCollection
     public int GetBase(StatKey stat) => _baseValues[GetIndex(stat)];
 
     /// <summary>
-    /// 현재 기본값과 수정자를 복사한 뒤 출처 제거와 수정자 적용을 독립적으로 계산한다.
-    /// 복사본의 변경은 원본에 반영되지 않는다.
+    /// Copies base values and modifiers, removes the requested source, and applies the supplied modifiers to the copy.
+    /// Changes to the preview leave the original collection untouched.
     /// </summary>
     public StatCollection CreatePreview(ReadOnlySpan<StatModifier> modifiers, string? removeSource = null)
     {
@@ -95,7 +95,7 @@ public sealed class StatCollection
     }
 
     /// <summary>
-    /// 현재 최종값을 기준으로 선택한 능력치의 출처와 계산 단계를 다시 구성한다.
+    /// Reconstructs the sources and calculation stages for one stat using current final values.
     /// </summary>
     public StatBreakdown GetBreakdown(StatKey stat)
     {
@@ -107,7 +107,7 @@ public sealed class StatCollection
     }
 
     /// <summary>
-    /// 해당 출처와 연산의 수치를 읽는다. 값 0과 미등록을 구분한다.
+    /// Returns the amount for the given source and operation, or null if the modifier is absent. Zero is a valid amount.
     /// </summary>
     public int? GetModifier(string source, StatKey stat, EStatOperation op)
     {
@@ -127,7 +127,7 @@ public sealed class StatCollection
     }
 
     /// <summary>
-    /// 기본값을 바꾸면 다음 조회 시 연동된 값까지 갱신한다.
+    /// Changes the base value. The next read also updates dependent stats.
     /// </summary>
     public void SetBase(StatKey stat, int value)
     {
@@ -142,8 +142,8 @@ public sealed class StatCollection
     }
 
     /// <summary>
-    /// 전체 입력을 검증한 뒤 출처를 먼저 제거하고 수정자를 순서대로 적용한다.
-    /// 한 번이라도 수정자가 바뀌면 true를 반환한다.
+    /// Validates all inputs, removes the requested source, then applies modifiers in order.
+    /// Returns true if any modifier changed during the operation.
     /// </summary>
     public bool ApplyModifiers(ReadOnlySpan<StatModifier> modifiers, string? removeSource = null)
     {
@@ -203,7 +203,7 @@ public sealed class StatCollection
                     return true;
                 }
 
-                // 값이 바뀐 덮어쓰기는 같은 그룹의 마지막에 다시 넣는다.
+                // Reinsert a changed override at the end of its priority group.
                 list.RemoveAt(index);
                 break;
             }
@@ -220,7 +220,7 @@ public sealed class StatCollection
             _modifiers[modifier.Stat.Index] = list;
         }
 
-        // 같은 우선순위 안에서는 등록 순서를 유지한다.
+        // Preserve insertion order within each priority group.
         int position = list.Count;
         if (modifier.Op == EStatOperation.Override && _registry.OverrideOrder is { } compare)
         {

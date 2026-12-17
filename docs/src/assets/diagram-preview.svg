@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 210" width="800" height="210" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 10 5 0 10z" fill="#5b6478"/>
+    </marker>
+  </defs>
+
+  <!-- Live collection -->
+  <rect x="10" y="30" width="290" height="150" rx="10" fill="#f3f5f9" stroke="#cfd5e1" stroke-width="1.5"/>
+  <text x="28" y="60" font-size="16" font-weight="700" fill="#1b2233">hero</text>
+  <rect x="70" y="45" width="42" height="21" rx="10.5" fill="#1b2233"/>
+  <text x="91" y="60" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">live</text>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12.5">
+    <text x="28" y="92" fill="#5b6478">weapon</text>
+    <text x="96" y="92" fill="#1b2233">atk +15</text>
+  </g>
+  <path d="M28 108 H282" stroke="#cfd5e1" stroke-width="1.2"/>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12.5" fill="#5b6478">
+    <text x="28" y="134">str</text>
+    <text x="158" y="134">atk</text>
+  </g>
+  <g font-size="26" font-weight="700" fill="#1b2233">
+    <text x="28" y="166">10</text>
+    <text x="158" y="166">40</text>
+  </g>
+
+  <!-- Call -->
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700" text-anchor="middle" fill="#1b2233">
+    <text x="400" y="80">CreatePreview(axe,</text>
+    <text x="400" y="97">removeSource: "weapon")</text>
+  </g>
+  <path d="M312 112 H486" stroke="#5b6478" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="400" y="134" text-anchor="middle" font-size="12.5" fill="#5b6478">hero stays untouched</text>
+
+  <!-- Preview copy -->
+  <rect x="500" y="30" width="290" height="150" rx="10" fill="#e9efff" stroke="#002fa7" stroke-width="1.5" stroke-dasharray="7 5"/>
+  <text x="518" y="60" font-size="16" font-weight="700" fill="#002fa7">preview</text>
+  <rect x="588" y="45" width="48" height="21" rx="10.5" fill="#002fa7"/>
+  <text x="612" y="60" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">copy</text>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12.5">
+    <text x="518" y="92" fill="#5b6478">weapon</text>
+    <text x="586" y="92" fill="#1b2233">atk +19, str +2</text>
+  </g>
+  <path d="M518 108 H772" stroke="#c3cdea" stroke-width="1.2"/>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12.5" fill="#5b6478">
+    <text x="518" y="134">str</text>
+    <text x="648" y="134">atk</text>
+  </g>
+  <g font-size="26" font-weight="700" fill="#002fa7">
+    <text x="518" y="166">12</text>
+    <text x="648" y="166">48</text>
+  </g>
+  <g font-size="13" font-weight="700" fill="#0a6b48">
+    <text x="556" y="164">+2</text>
+    <text x="686" y="164">+8</text>
+  </g>
+</svg>

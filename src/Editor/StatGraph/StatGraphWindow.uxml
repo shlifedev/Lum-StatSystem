@@ -2,26 +2,26 @@
     <Style src="StatGraphWindow.uss" />
     <ui:VisualElement name="stat-graph" class="graph">
         <ui:VisualElement class="bar row">
-            <ui:Button name="list" text="스탯 목록" class="tool" />
-            <ui:Toggle name="simulate" text="시뮬레이션" tooltip="가상 수치와 임시 연동은 이 창에만 적용됩니다." />
-            <ui:Button name="reset" text="초기화" class="tool" />
+            <ui:Button name="list" text="Stats" class="tool" tooltip="Show or hide the stat list" />
+            <ui:Toggle name="simulate" text="Simulate" tooltip="Simulated values and temporary links apply only to this window." />
+            <ui:Button name="reset" text="Reset" class="tool" />
             <ui:VisualElement class="spacer" />
-            <ui:Button name="order" text="계산 순서" class="tool" />
+            <ui:Button name="order" text="Order" class="tool" tooltip="Show evaluation order" />
             <ui:VisualElement class="segment row">
-                <ui:Button name="horizontal" text="→ 좌우" class="tool" tooltip="왼쪽에서 오른쪽으로 보기" />
-                <ui:Button name="vertical" text="↓ 상하" class="tool" tooltip="위에서 아래로 보기" />
+                <ui:Button name="horizontal" text="→ Horizontal" class="tool" tooltip="Arrange nodes from left to right" />
+                <ui:Button name="vertical" text="↓ Vertical" class="tool" tooltip="Arrange nodes from top to bottom" />
             </ui:VisualElement>
-            <ui:Button name="arrange" text="자동 정렬" class="tool" />
-            <ui:Button name="zoom-out" text="−" class="tool step" tooltip="축소" />
-            <ui:Button name="zoom" text="100%" class="tool" tooltip="원래 크기" />
-            <ui:Button name="zoom-in" text="+" class="tool step" tooltip="확대" />
-            <ui:Button name="fit" text="맞춤" class="tool" tooltip="모든 노드를 화면에 맞춥니다. (F)" />
-            <ui:Button name="reload" text="다시 읽기" class="tool" tooltip="선택한 공급자의 스탯 정의를 다시 읽습니다." />
+            <ui:Button name="arrange" text="Arrange" class="tool" />
+            <ui:Button name="zoom-out" text="−" class="tool step" tooltip="Zoom out" />
+            <ui:Button name="zoom" text="100%" class="tool" tooltip="Reset zoom" />
+            <ui:Button name="zoom-in" text="+" class="tool step" tooltip="Zoom in" />
+            <ui:Button name="fit" text="Fit" class="tool" tooltip="Fit all nodes in the window (F)" />
+            <ui:Button name="reload" text="Reload" class="tool" tooltip="Reload stat definitions from the selected source." />
         </ui:VisualElement>
         <ui:VisualElement class="body">
             <ui:VisualElement name="sidebar">
                 <uie:ToolbarSearchField name="search" />
-                <ui:Button name="overview" text="전체 보기" class="entry" tooltip="모든 연동과 직접 배치한 노드를 표시합니다." />
+                <ui:Button name="overview" text="Overview" class="entry" tooltip="Show all links and manually placed nodes." />
                 <ui:ScrollView name="stats" mode="Vertical" />
                 <ui:Label enable-rich-text="false" name="details" />
                 <ui:VisualElement name="relations" class="segment row">
@@ -38,10 +38,10 @@
                 <ui:ScrollView name="form" mode="Vertical" />
                 <ui:Label enable-rich-text="false" name="error" />
                 <ui:VisualElement class="buttons row">
-                    <ui:Button name="delete" text="삭제" class="tool" />
+                    <ui:Button name="delete" text="Delete" class="tool" />
                     <ui:VisualElement class="spacer" />
-                    <ui:Button name="cancel" text="취소" class="tool" />
-                    <ui:Button name="apply" text="적용" class="tool" />
+                    <ui:Button name="cancel" text="Cancel" class="tool" />
+                    <ui:Button name="apply" text="Apply" class="tool" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>

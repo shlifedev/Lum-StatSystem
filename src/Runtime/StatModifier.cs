@@ -4,7 +4,7 @@ using System;
 namespace Lumera.Stats;
 
 /// <summary>
-/// 한 출처가 한 능력치에 적용하는 연산이다. 같은 출처·능력치·연산의 수치는 교체한다.
+/// Applies one operation to a stat. A new amount replaces the previous one for the same source, stat, and operation.
 /// </summary>
 public readonly record struct StatModifier
 {

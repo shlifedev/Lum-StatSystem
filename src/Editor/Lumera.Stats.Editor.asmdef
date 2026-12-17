@@ -5,6 +5,7 @@
         "Lumera.Stats"
     ],
     "includePlatforms": ["Editor"],
+    "defineConstraints": ["LUMERA_STATS_EDITOR"],
     "overrideReferences": true,
     "precompiledReferences": []
 }

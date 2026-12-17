@@ -2,13 +2,19 @@
 
 [English](README.md)
 
-스탯의 연동 순서를 한 번 정하고 인스턴스별로 기본값, 수정자, 계산 결과를 관리한다. Unity 편집기에서는 **Tools > Lumera > Stat Graph**로 계산과 연동을 확인한다.
+스탯의 연동 순서를 한 번 정하고 인스턴스별로 기본값, 수정자, 계산 결과를 관리한다. Unity에서 선택 기능인 Stat Graph를 켜면 계산과 연동을 확인할 수 있다.
 
 ## 설치
 
 - **Unity 7000.0** — Package Manager의 **Install package from disk**로 [src/package.json](src/package.json)을 선택한다. Git으로 설치할 때는 패키지 하위 경로 `?path=/src`를 사용한다.
-- **asmdef 참조** — 자체 asmdef를 사용하면 런타임에서 `Lumera.Stats`를 참조한다. 그래프에 데이터를 제공하는 Editor 전용 asmdef에는 `Lumera.Stats`와 `Lumera.Stats.Editor`를 참조한다.
+- **asmdef 참조** — 런타임이나 직접 만든 편집기는 별도 심볼 없이 `Lumera.Stats`만 참조하면 된다.
 - **.NET 10** — 전체 저장소의 [Lumera.Stats.csproj](dotnet/Lumera.Stats/Lumera.Stats.csproj)를 참조한다. Unity와 동일한 [런타임 소스](src/Runtime)를 빌드한다.
+
+## Stat Graph 켜기 (선택)
+
+기본 설정에서는 Unity가 `Lumera.Stats.Editor`를 컴파일하지 않는다. 심볼은 플랫폼마다 따로 적용된다. **File > Build Profiles**에서 활성 빌드 대상을 확인하고 **Project Settings > Player**에서 같은 플랫폼을 고른다. **Other Settings > Scripting Define Symbols**에 `LUMERA_STATS_EDITOR`를 추가하고 **Apply**를 누른다. 재컴파일이 끝나면 **Tools > Lumera > Stat Graph**를 열고 **Sample · Power System**을 고른다.
+
+[프로젝트 데이터 연결](src/Documentation~/index.ko.md#프로젝트-데이터를-편집기에-연결하기)에 사용할 공급자는 같은 심볼을 조건으로 지정한 Editor 전용 어셈블리에 둔다. 심볼을 제거하면 창과 공급자가 함께 비활성화된다.
 
 ## 사용 예시
 

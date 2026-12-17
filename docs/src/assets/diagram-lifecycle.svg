@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 150" width="780" height="150" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 10 5 0 10z" fill="#5b6478"/>
+    </marker>
+  </defs>
+
+  <!-- Group brackets -->
+  <path d="M10 30 V22 H454 V30" fill="none" stroke="#002fa7" stroke-width="1.5"/>
+  <text x="232" y="14" text-anchor="middle" font-size="12.5" font-weight="700" fill="#002fa7">StatRegistry — once</text>
+  <path d="M484 30 V22 H770 V30" fill="none" stroke="#5b6478" stroke-width="1.5"/>
+  <text x="627" y="14" text-anchor="middle" font-size="12.5" font-weight="700" fill="#5b6478">StatCollection — per instance</text>
+
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="700" text-anchor="middle">
+    <rect x="10" y="42" width="128" height="44" rx="8" fill="#e9efff" stroke="#002fa7" stroke-width="1.5"/>
+    <text x="74" y="69" fill="#002fa7">Register</text>
+
+    <rect x="168" y="42" width="128" height="44" rx="8" fill="#e9efff" stroke="#002fa7" stroke-width="1.5"/>
+    <text x="232" y="69" fill="#002fa7">AddScaling</text>
+
+    <rect x="326" y="42" width="128" height="44" rx="8" fill="#002fa7"/>
+    <text x="390" y="69" fill="#ffffff">Freeze</text>
+
+    <rect x="484" y="42" width="128" height="44" rx="8" fill="#f3f5f9" stroke="#cfd5e1" stroke-width="1.5"/>
+    <text x="548" y="69" fill="#1b2233">SetBase</text>
+
+    <rect x="642" y="42" width="128" height="44" rx="8" fill="#f3f5f9" stroke="#cfd5e1" stroke-width="1.5"/>
+    <text x="706" y="69" fill="#1b2233">Get</text>
+  </g>
+
+  <g stroke="#5b6478" stroke-width="1.5" marker-end="url(#arrow)">
+    <path d="M141 64 H165"/>
+    <path d="M299 64 H323"/>
+    <path d="M457 64 H481"/>
+    <path d="M615 64 H639"/>
+  </g>
+
+  <g font-size="12.5" text-anchor="middle" fill="#5b6478">
+    <text x="74" y="110">str 10, atk 5</text>
+    <text x="232" y="110">str → atk, +2 per 1</text>
+    <text x="390" y="110">locks and sorts</text>
+    <text x="548" y="110">str = 12</text>
+    <text x="706" y="110">atk = 5 + 12 × 2</text>
+  </g>
+  <text x="706" y="136" text-anchor="middle" font-size="20" font-weight="700" fill="#002fa7">29</text>
+</svg>

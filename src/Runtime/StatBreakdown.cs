@@ -5,7 +5,7 @@ using System.Collections.Generic;
 namespace Lumera.Stats;
 
 /// <summary>
-/// 수정자의 출처 또는 연동한 능력치 ID와 이번 계산에 들어간 수치를 담는다.
+/// Records the modifier source or source stat ID and the amount used in this calculation.
 /// </summary>
 public readonly record struct StatContribution
 {
@@ -16,7 +16,7 @@ public readonly record struct StatContribution
 }
 
 /// <summary>
-/// 한 능력치의 계산 내역이다. 조회할 때만 만들며 이후의 능력치 변경에 영향받지 않는다.
+/// An on-demand snapshot of one stat’s calculation. Later changes to the collection do not affect it.
 /// </summary>
 public sealed class StatBreakdown
 {

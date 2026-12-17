@@ -59,15 +59,15 @@ internal sealed class StatGraphNode : VisualElement
         {
             string relation = steps switch
             {
-                0 => "기준",
-                1 => "직접",
-                _ => $"간접 · {steps}단계"
+                0 => "Focus",
+                1 => "Direct",
+                _ => $"{steps} steps"
             };
             head.Add(Text(relation, "distance"));
         }
         if (session.IsTemporary(id))
         {
-            head.Add(Text("임시", "badge"));
+            head.Add(Text("Temp", "badge"));
         }
 
         if (session.IsSimulating)
@@ -75,16 +75,16 @@ internal sealed class StatGraphNode : VisualElement
             var numbers = Row("numbers");
             if (_inputs.Length != 0)
             {
-                numbers.Add(new Label("기본값"));
+                numbers.Add(new Label("Base"));
             }
-            _input = new IntegerField { name = "base", isDelayed = true, tooltip = "가상 기본값 · Enter로 적용" };
+            _input = new IntegerField { name = "base", isDelayed = true, tooltip = "Simulated base value · Press Enter to apply" };
             _input.RegisterValueChangedCallback(evt => change(id, evt.newValue));
             numbers.Add(Step(-1));
             numbers.Add(_input);
             numbers.Add(Step(1));
             var port = Text("+", "port");
             port.name = "output";
-            port.tooltip = "대상 노드로 끌어 임시 연동을 만듭니다.";
+            port.tooltip = "Drag to another node to create a temporary link.";
             port.style.backgroundColor = Tint;
             Vector2 offset = Output - Point;
             port.style.left = offset.x - 10;
@@ -95,7 +95,7 @@ internal sealed class StatGraphNode : VisualElement
         {
             var row = Row("field");
             row.Add(Text(session.CategoryName(def.Category), "spacer"));
-            row.Add(new Label($"기본 {def.DefaultValue}"));
+            row.Add(new Label($"Base {def.DefaultValue}"));
         }
 
         for (int i = 0; i < _inputs.Length; i++)
@@ -110,7 +110,7 @@ internal sealed class StatGraphNode : VisualElement
             row.Add(amount);
             if (!session.Positions.ContainsKey(from.Id))
             {
-                row.tooltip = $"{from.Name}은 현재 화면 밖에서 계산에 반영됩니다.";
+                row.tooltip = $"{from.Name} still contributes while hidden.";
                 continue;
             }
             var dot = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -125,7 +125,7 @@ internal sealed class StatGraphNode : VisualElement
         {
             var row = Row("field");
             row.AddToClassList("final");
-            row.Add(Text("최종값", "spacer"));
+            row.Add(Text("Final", "spacer"));
             _total = Text("", "amount");
             _total.style.color = Tint;
             row.Add(_total);
@@ -179,7 +179,7 @@ internal sealed class StatGraphNode : VisualElement
             {
                 StatScalingRule rule = _inputs[i];
                 long? amount = rule.GetAmount(preview.Get(rule.Source));
-                _contributions[i].text = amount.HasValue ? StatText.FormatAmount(rule.Op, amount.Value) : "미적용";
+                _contributions[i].text = amount.HasValue ? StatText.FormatAmount(rule.Op, amount.Value) : "Inactive";
             }
 
             if (_total != null)
@@ -189,13 +189,13 @@ internal sealed class StatGraphNode : VisualElement
         }
         else
         {
-            string sum = "기본값";
+            string sum = "Base";
             string percent = "";
             string extra = "";
             foreach (StatScalingRule rule in _inputs)
             {
                 StatDef from = _session.Registry.GetDef(rule.Source);
-                string unit = rule.Per == 1 ? from.Name : $"정수({from.Name} ÷ {rule.Per})";
+                string unit = rule.Per == 1 ? from.Name : $"trunc({from.Name} ÷ {rule.Per})";
                 string sign = rule.Amount < 0 ? " − " : " + ";
                 string term = $"{unit} × {Math.Abs((long)rule.Amount)}";
                 if (rule.Op == EStatOperation.Percent)

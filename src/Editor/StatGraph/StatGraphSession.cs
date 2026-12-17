@@ -7,7 +7,7 @@ using UnityEngine;
 namespace Lumera.Stats.Editor;
 
 /// <summary>
-/// 창에만 속한 스탯 실험이다. 등록과 동결을 모두 통과한 경우에만 작업 중인 정의를 교체한다.
+/// Keeps the simulation local to one window. A replacement registry must freeze successfully before it takes effect.
 /// </summary>
 internal sealed class StatGraphSession
 {
@@ -63,7 +63,7 @@ internal sealed class StatGraphSession
         _original = data.Registry;
         if (_original == null || !_original.IsFrozen || _original.Count == 0)
         {
-            throw new InvalidOperationException("스탯을 한 개 이상 등록하고 동결한 레지스트리가 필요합니다.");
+            throw new InvalidOperationException("The source must supply a frozen registry with at least one stat.");
         }
 
         _simulation = _original;
@@ -83,13 +83,13 @@ internal sealed class StatGraphSession
     }
 
     internal string CategoryName(string id) =>
-        _data.CategoryNames?.GetValueOrDefault(id) ?? (id.Length == 0 ? "미분류" : id);
+        _data.CategoryNames?.GetValueOrDefault(id) ?? (id.Length == 0 ? "Uncategorized" : id);
 
     internal string Id(StatKey key) => Registry.GetDef(key).Id;
     internal StatDef Definition(string id) => Registry.GetDef(Registry.GetKey(id));
     internal bool IsTemporary(string id) => !_original.TryGetKey(id, out _);
 
-    // 같은 두 스탯에 규칙이 여럿 있어도 최단 연결 단계와 개수는 스탯마다 한 번만 센다.
+    // Count each stat once at its shortest distance, even when several rules connect the same pair.
     internal Dictionary<string, int> GetDistances(string id, EScope scope)
     {
         bool incoming = scope == EScope.Incoming;
@@ -115,7 +115,7 @@ internal sealed class StatGraphSession
 
     internal int? GetDistance(string id) => _distances.TryGetValue(id, out int steps) ? steps : null;
 
-    // 탐색은 전체 배치를 바꾸지 않는다. 계산에는 숨겨진 스탯의 규칙도 모두 사용한다.
+    // Focus leaves the overview layout intact. Hidden stats still contribute to calculations.
     internal void SetFocus(string? id, EScope scope = EScope.Direct)
     {
         _focusLayout.Clear();
@@ -290,7 +290,7 @@ internal sealed class StatGraphSession
         return preview;
     }
 
-    // 다른 레지스트리의 키는 재사용할 수 없으므로 원래 등록 순서를 유지하고 새 키를 사용한다.
+    // Keys belong to one registry. Preserve registration order and resolve fresh keys.
     private void Commit(List<StatDef> definitions, List<Link> links)
     {
         var candidate = new StatRegistry();
@@ -318,7 +318,7 @@ internal sealed class StatGraphSession
 
         if (candidate.Scalings.Count != OriginalRuleCount + links.Count)
         {
-            throw new System.IO.InvalidDataException("이 연산은 적용량이 0이면 연동되지 않습니다.");
+            throw new System.IO.InvalidDataException("Enter a nonzero amount to create a link with this operation.");
         }
 
         candidate.Freeze();

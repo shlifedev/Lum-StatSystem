@@ -10,6 +10,8 @@ Register each `StatDef` with `StatRegistry.Register`, then pass the returned `St
 
 `StatCollection` takes a frozen `StatRegistry` and starts every stat at its `DefaultValue`. After changes via `SetBase` or `ApplyModifiers`, the first call to `Get` recalculates all stats in topological order. When inputs have not changed, `Get` returns the cached value directly. `GetBreakdown` refreshes the cache if needed, then re-evaluates the requested stat to capture its inputs and intermediate values in a `StatBreakdown` snapshot. You can also format a breakdown string with `StatText.FormatBreakdown(detail, " · ")`.
 
+`StatText.FormatAmount` and `StatText.FormatBreakdown` use English labels by default. Pass a `StatTextLabels` value as the third argument to customize labels for your game. Stat and category names still come from your data.
+
 ## Scaling and operations
 
 Each scaling rule divides the source stat's final value by the positive integer `Per` using integer division, then multiplies the quotient by `Amount`. A quotient of 0 is skipped. `Diminishing` also skips negative quotients. Multiple scaling rules between the same pair of stats are all included.
@@ -33,9 +35,15 @@ A `(Source, Stat, Op)` tuple identifies one modifier slot. Reapplying a single u
 
 ## Connect project data to the Editor
 
-Open **Tools > Lumera > Stat Graph** and pick a source from the top-left dropdown. Even before adding a project source, the built-in power system sample (`예제 · 동력 장치`) is ready to inspect.
+The built-in graph is off by default. If you build your own editor, reference only `Lumera.Stats` and leave `LUMERA_STATS_EDITOR` undefined.
 
-Add a class implementing `IStatGraphSource` with a public parameterless constructor inside an Editor-only assembly that references `Lumera.Stats` and `Lumera.Stats.Editor`. Unity discovers it automatically through `TypeCache`. Return a frozen registry from `Load()`.
+1. In **Project Settings > Player > Other Settings > Scripting Define Symbols**, add `LUMERA_STATS_EDITOR` for the active target and apply the change.
+2. After Unity recompiles, open **Tools > Lumera > Stat Graph** and select **Sample · Power System** in the top-left dropdown.
+3. Turn on **Simulate**. Change **Cells** from 4 to 5 and press Enter. **Power** rises from 108 to 120 and **Range** from 72 to 80.
+
+For a project source, create a dedicated Editor-only assembly. Reference `Lumera.Stats` and `Lumera.Stats.Editor` and add `LUMERA_STATS_EDITOR` to its **Define Constraints**. Removing the symbol then excludes both the graph and the source. Keep unrelated editor tools in a separate assembly.
+
+Implement `IStatGraphSource` with a public parameterless constructor. Unity discovers the class through `TypeCache`. Return a frozen registry from `Load()`.
 
 ```csharp
 using Lumera.Stats;
@@ -60,6 +68,6 @@ public sealed class FlightStatsSource : IStatGraphSource
 ```
 
 - `Registry` must be frozen and contain at least one stat. Optional `BaseValues` sets starting simulation values by stat ID, and optional `CategoryNames` maps category keys to display labels.
-- Selecting a stat in the sidebar focuses its direct inputs and outputs. Use the incoming (**받는 영향**) and outgoing (**주는 영향**) buttons to trace indirect chains.
-- In Simulation (**시뮬레이션**) mode, right-click empty canvas space to create a temporary stat or place a hidden node, and drag a node's `+` port onto another node to create a temporary scaling link. Click a link label to edit it or right-click to delete it.
-- Original sources stay read-only. Temporary edits apply only if a separate candidate registry validates and freezes cleanly. Toggling Simulation keeps temporary edits, while switching sources, reloading, resetting, closing the window, or reloading scripts discards them.
+- Selecting a stat in the sidebar shows its direct links. Use **Inputs** and **Outputs** to trace indirect links.
+- With **Simulate** enabled, right-click empty canvas space to create a temporary stat or place a hidden node. Drag a node's `+` port onto another node to create a temporary link. Click its label to edit it or right-click to delete it.
+- Original sources stay read-only. Temporary edits apply only if a separate candidate registry validates and freezes cleanly. Toggling **Simulate** keeps temporary edits. Switching sources, clicking **Reload** or **Reset**, closing the window, or reloading scripts discards them.

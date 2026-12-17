@@ -2,7 +2,7 @@
 namespace Lumera.Stats;
 
 /// <summary>
-/// <c>Source</c> 최종값 <c>Per</c> 단위(정수 나눗셈)마다 <c>Target</c>에 <c>Amount</c>를 적용하는 능력치 연동 규칙이다.
+/// Applies <c>Amount</c> to <c>Target</c> for each full group of <c>Per</c> units in the final <c>Source</c> value.
 /// </summary>
 public readonly record struct StatScalingRule
 {
@@ -13,7 +13,7 @@ public readonly record struct StatScalingRule
     public required EStatOperation Op { get; init; }
 
     /// <summary>
-    /// 완성한 단위 수에 따른 연산 입력을 구한다. 단위 미달과 음수 점감 계수는 적용하지 않는다.
+    /// Returns the scaled amount, or null for zero whole groups or a negative diminishing coefficient.
     /// </summary>
     public long? GetAmount(int sourceValue)
     {

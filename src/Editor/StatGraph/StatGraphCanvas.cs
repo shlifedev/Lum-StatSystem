@@ -9,7 +9,7 @@ using UnityEngine.UIElements;
 namespace Lumera.Stats.Editor;
 
 /// <summary>
-/// 배치 좌표는 그래프 공간에 보관한다. 관계 탐색과 전체 보기의 배치는 독립적이다.
+/// Stores positions in graph space and keeps separate layouts for focused and overview modes.
 /// </summary>
 internal sealed class StatGraphCanvas : VisualElement
 {
@@ -106,12 +106,14 @@ internal sealed class StatGraphCanvas : VisualElement
             }
             int index = i;
             bool temporary = i >= session.OriginalRuleCount;
+            string ruleText = RuleText(rule);
             var label = new Button(() => _window.EditLink(source, target, index))
             {
                 name = $"rule-{i}",
-                text = RuleText(rule),
+                text = ruleText,
                 tooltip = $"{session.Definition(source).Name} → {session.Definition(target).Name}\n" +
-                    (temporary ? "클릭으로 편집 · 우클릭으로 연동 삭제" : "원본 규칙 · 읽기 전용")
+                    $"{StatText.GetOperationName(rule.Op)} · {ruleText}\n" +
+                    (temporary ? "Click to edit · Right-click to delete" : "Source rule · Read-only")
             };
             label.AddToClassList("wire");
             label.style.color = from.Tint;
@@ -126,7 +128,7 @@ internal sealed class StatGraphCanvas : VisualElement
             Arrange();
             return;
         }
-        // 다른 방향이나 관계 화면에서 추가된 노드만 빈 곳에 배치한다.
+        // Find space only for nodes added in another orientation or view.
         foreach (StatGraphNode node in _nodes.Values)
         {
             if (node.SavedPoint is Vector2 saved)
@@ -147,8 +149,11 @@ internal sealed class StatGraphCanvas : VisualElement
         }
     }
 
-    internal static string RuleText(StatScalingRule rule) =>
-        $"{rule.Per}당 {StatText.FormatAmount(rule.Op, rule.Amount)}";
+    internal static string RuleText(StatScalingRule rule)
+    {
+        var labels = new StatTextLabels { DiminishingCoefficient = "k" };
+        return $"{StatText.FormatAmount(rule.Op, rule.Amount, labels)} per {rule.Per}";
+    }
 
     private void ChangeValue(string id, int value)
     {
@@ -184,12 +189,12 @@ internal sealed class StatGraphCanvas : VisualElement
             evt.StopPropagation();
             if (wire.IsTemporary)
             {
-                evt.menu.AppendAction("연동 편집…", _ => _window.EditLink(wire.From.Id, wire.To.Id, wire.Index));
-                evt.menu.AppendAction("연동 삭제", _ => _window.DeleteLink(wire.Index));
+                evt.menu.AppendAction("Edit Link…", _ => _window.EditLink(wire.From.Id, wire.To.Id, wire.Index));
+                evt.menu.AppendAction("Delete Link", _ => _window.DeleteLink(wire.Index));
             }
             else
             {
-                evt.menu.AppendAction("원본 규칙 · 읽기 전용", _ => { }, DropdownMenuAction.Status.Disabled);
+                evt.menu.AppendAction("Source rule · Read-only", _ => { }, DropdownMenuAction.Status.Disabled);
             }
             return;
         }
@@ -197,11 +202,11 @@ internal sealed class StatGraphCanvas : VisualElement
         {
             if (_session.IsTemporary(hit.Id))
             {
-                evt.menu.AppendAction("임시 스탯 삭제", _ => _window.DeleteStat(hit.Id));
+                evt.menu.AppendAction("Delete Temporary Stat", _ => _window.DeleteStat(hit.Id));
             }
             else if (_session.FocusId != hit.Id && _nodes.Count > 1 && !_wires.Any(w => w.From == hit || w.To == hit))
             {
-                evt.menu.AppendAction(_session.FocusId == null ? "배치 해제" : "이 화면에서 숨기기", _ =>
+                evt.menu.AppendAction(_session.FocusId == null ? "Remove from Canvas" : "Hide in This View", _ =>
                 {
                     _session.Positions.Remove(hit.Id);
                     _window.Refresh();
@@ -216,7 +221,7 @@ internal sealed class StatGraphCanvas : VisualElement
 
         Vector2 point = ToGraph(evt.localMousePosition);
         evt.StopPropagation();
-        evt.menu.AppendAction("새 임시 스탯 만들기…", _ => _window.NewStat(point));
+        evt.menu.AppendAction("New Temporary Stat…", _ => _window.NewStat(point));
         evt.menu.AppendSeparator();
         foreach (StatKey key in _session.Registry.OrderedKeys)
         {
@@ -226,11 +231,11 @@ internal sealed class StatGraphCanvas : VisualElement
                 continue;
             }
             string category = _session.CategoryName(def.Category);
-            evt.menu.AppendAction($"노드 추가/{category}/{def.Name}  ({def.Id})", _ => _window.AddNode(def.Id, point));
+            evt.menu.AppendAction($"Add Node/{category}/{def.Name}  ({def.Id})", _ => _window.AddNode(def.Id, point));
         }
     }
 
-    // 그리기와 선택에 같은 화면 좌표를 써서 줌에 관계없이 클릭 폭을 유지한다.
+    // Drawing and hit detection share screen coordinates so the click tolerance stays constant at any zoom.
     private (Vector2 Start, Vector2 Mid, Vector2 End, Vector2 Handle) Curve(Wire wire)
     {
         Vector2 start = _pan + wire.From.Output * _scale;
@@ -382,7 +387,7 @@ internal sealed class StatGraphCanvas : VisualElement
                 depth[id] = inputs[id].Select(w => depth[w.From.Id] + 1).DefaultIfEmpty().Max();
             }
         }
-        // 짧은 가지를 합류 지점에 붙여 다른 층의 노드를 가로지르는 선을 줄인다.
+        // Place short branches near their junction to reduce crossings through other layers.
         for (int i = order.Length - 1; i >= 0; i--)
         {
             string id = _session.Id(_session.Registry.GetKeyAt(order[i]));
@@ -531,7 +536,7 @@ internal sealed class StatGraphCanvas : VisualElement
             Segment(mid, end);
             pen.Stroke();
 
-            // 도착 포트 바로 앞에 영향 방향을 표시한다.
+            // Show the flow direction just before the target port.
             Vector2 tip = end - Direction * (5 * _scale);
             Vector2 normal = new(-Direction.y, Direction.x);
             float size = Mathf.Clamp(8 * _scale, 4, 10);
@@ -551,7 +556,7 @@ internal sealed class StatGraphCanvas : VisualElement
                     return;
                 }
 
-                // 임시 연동은 같은 곡선을 일정한 화면 간격으로 끊어 그린다.
+                // Draw temporary links as evenly spaced dashes in screen space.
                 int steps = Mathf.Clamp(Mathf.CeilToInt(Vector2.Distance(a, b) / 5), 8, 256);
                 for (int i = 1; i <= steps; i++)
                 {
