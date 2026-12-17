@@ -1,0 +1,14 @@
+{
+  "name": "com.lumera.stats",
+  "version": "0.1.0",
+  "displayName": "Lumera Stats",
+  "description": "스탯 연동 규칙과 수정자를 계산하고, 의존 관계와 계산 내역을 그래프로 탐색합니다.",
+  "unity": "7000.0",
+  "dependencies": {
+    "com.unity.modules.uielements": "1.0.0"
+  },
+  "keywords": ["stats", "modifiers", "graph"],
+  "author": {
+    "name": "shlifedev"
+  }
+}

@@ -1,0 +1,119 @@
+#nullable enable
+using System;
+using System.Numerics;
+
+namespace Lumera.Stats;
+
+/// <summary>
+/// 능력치 하나의 연동과 수정치를 연산별로 모은다. 곱연산은 모든 비율을 곱한 뒤 한 번만 정수로 자른다.
+/// </summary>
+internal struct SStatCalculation
+{
+    private Int128 _flat;
+    private Int128 _percent;
+    private BigInteger _numerator;
+    private BigInteger _denominator;
+    private Int128 _diminishing;
+    private long? _override;
+    private long? _min;
+    private long? _max;
+
+    internal void Add(EStatOperation op, long amount)
+    {
+        if (op == EStatOperation.Flat)
+        {
+            _flat += amount;
+        }
+        else if (op == EStatOperation.Percent)
+        {
+            _percent += amount;
+        }
+        else
+        {
+            AddSpecial(op, amount);
+        }
+    }
+
+    private void AddSpecial(EStatOperation op, long amount)
+    {
+        switch (op)
+        {
+            case EStatOperation.Multiply:
+                if (_denominator.IsZero)
+                {
+                    _numerator = 1;
+                    _denominator = 1;
+                }
+
+                _numerator *= 100 + amount;
+                _denominator *= 100;
+                break;
+            case EStatOperation.Diminishing:
+                _diminishing += amount;
+                break;
+            case EStatOperation.Override:
+                _override = amount;
+                break;
+            case EStatOperation.Min:
+                _min = Math.Max(_min ?? long.MinValue, amount);
+                break;
+            case EStatOperation.Max:
+                _max = Math.Min(_max ?? long.MaxValue, amount);
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(op));
+        }
+    }
+
+    internal readonly int Evaluate(int baseValue, StatDef def, StatBreakdown? breakdown)
+    {
+        Int128 flat = baseValue + _flat;
+        Int128 rate = 100 + _percent;
+        // 연동 규칙을 여러 개 합치면 중간 곱이 Int128의 범위를 넘을 수 있다.
+        Int128 percent = flat >= long.MinValue && flat <= long.MaxValue && rate >= long.MinValue && rate <= long.MaxValue
+            ? flat * rate / 100
+            : Int128.CreateSaturating((BigInteger)flat * (BigInteger)rate / 100);
+        if (breakdown == null && _denominator.IsZero && _diminishing == 0 && !_override.HasValue && !_min.HasValue && !_max.HasValue)
+        {
+            return (int)Int128.Clamp(percent, def.MinValue, def.MaxValue ?? int.MaxValue);
+        }
+
+        return EvaluateRemaining(flat, percent, def, breakdown);
+    }
+
+    private readonly int EvaluateRemaining(Int128 flat, Int128 percent, StatDef def, StatBreakdown? breakdown)
+    {
+        Int128 multiplied = percent;
+        if (!_denominator.IsZero)
+        {
+            multiplied = Int128.CreateSaturating((BigInteger)percent * _numerator / _denominator);
+        }
+
+        // 각 입력의 계수는 100분의 1 단위다. 같은 계수가 n번 들어오면 지수의 크기는 k × n이다.
+        Int128 diminished = multiplied;
+        if (_diminishing > 0)
+        {
+            double factor = 1 - Math.Exp(-StatModifier.GetDiminishingCoefficient(_diminishing));
+            diminished = Int128.CreateSaturating(Math.Truncate((double)multiplied * factor));
+        }
+
+        int limit = def.MaxValue ?? int.MaxValue;
+        int max = (int)Math.Clamp(_max ?? limit, def.MinValue, limit);
+        int min = (int)Math.Clamp(_min ?? def.MinValue, def.MinValue, max);
+        Int128 value = _override.HasValue ? _override.Value : diminished;
+        int result = (int)Int128.Clamp(value, min, max);
+        if (breakdown != null)
+        {
+            breakdown.AfterFlat = flat;
+            breakdown.AfterPercent = percent;
+            breakdown.AfterMultiply = multiplied;
+            breakdown.AfterDiminishing = diminished;
+            breakdown.OverrideValue = _override;
+            breakdown.MinValue = min;
+            breakdown.MaxValue = max;
+            breakdown.FinalValue = result;
+        }
+
+        return result;
+    }
+}

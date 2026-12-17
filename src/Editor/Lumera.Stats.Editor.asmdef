@@ -1,0 +1,10 @@
+{
+    "name": "Lumera.Stats.Editor",
+    "rootNamespace": "Lumera.Stats.Editor",
+    "references": [
+        "Lumera.Stats"
+    ],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": []
+}

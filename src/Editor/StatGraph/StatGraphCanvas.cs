@@ -1,0 +1,582 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Lumera.Stats.Editor;
+
+/// <summary>
+/// 배치 좌표는 그래프 공간에 보관한다. 관계 탐색과 전체 보기의 배치는 독립적이다.
+/// </summary>
+internal sealed class StatGraphCanvas : VisualElement
+{
+    private sealed class Wire(StatGraphNode from, StatGraphNode to, int row, Button label, int index, bool temporary)
+    {
+        internal readonly StatGraphNode From = from;
+        internal readonly StatGraphNode To = to;
+        internal readonly int Row = row;
+        internal readonly Button Label = label;
+        internal readonly int Index = index;
+        internal readonly bool IsTemporary = temporary;
+        internal Vector2 Middle;
+    }
+
+    private readonly StatGraphWindow _window;
+    private readonly VisualElement _plane = new() { pickingMode = PickingMode.Ignore };
+    private readonly Dictionary<string, StatGraphNode> _nodes = new();
+    private readonly List<Wire> _wires = new();
+    private StatGraphSession _session = null!;
+    private StatGraphNode? _moving;
+    private StatGraphNode? _source;
+    private StatGraphNode? _destination;
+    private Vector2 _pan;
+    private Vector2 _anchor;
+    private Vector2 _mouse;
+    private float _scale = 1;
+    private int _pointer = -1;
+    private bool _fitted = true;
+    private Vector2 Direction => _session.IsVertical ? Vector2.up : Vector2.right;
+
+    internal StatGraphCanvas(StatGraphWindow window)
+    {
+        _window = window;
+        focusable = true;
+        AddToClassList("canvas");
+        _plane.AddToClassList("plane");
+        Add(_plane);
+        generateVisualContent += Draw;
+        this.AddManipulator(new ContextualMenuManipulator(Menu));
+        RegisterCallback<GeometryChangedEvent>(_ =>
+        {
+            if (_fitted)
+            {
+                Fit();
+            }
+        });
+        RegisterCallback<WheelEvent>(evt =>
+        {
+            ZoomAt(_scale * Mathf.Pow(1.055f, -evt.delta.y), evt.localMousePosition);
+            evt.StopPropagation();
+        });
+        RegisterCallback<PointerDownEvent>(Begin);
+        RegisterCallback<PointerMoveEvent>(MovePointer);
+        RegisterCallback<PointerUpEvent>(End);
+        RegisterCallback<PointerCaptureOutEvent>(_ => Cancel());
+        RegisterCallback<KeyDownEvent>(evt =>
+        {
+            if (evt.keyCode == KeyCode.Escape)
+            {
+                Cancel();
+            }
+            else if (evt.keyCode == KeyCode.F && evt.target == this)
+            {
+                Fit();
+            }
+        });
+    }
+
+    internal void Rebuild(StatGraphSession session, bool fit)
+    {
+        Cancel();
+        _session = session;
+        _plane.Clear();
+        _nodes.Clear();
+        _wires.Clear();
+        foreach (string id in session.Positions.Keys)
+        {
+            var node = new StatGraphNode(session, id, ChangeValue);
+            _nodes.Add(id, node);
+            _plane.Add(node.Formula);
+            _plane.Add(node);
+        }
+        var rows = new Dictionary<string, int>();
+        for (int i = 0; i < session.Registry.Scalings.Count; i++)
+        {
+            StatScalingRule rule = session.Registry.Scalings[i];
+            string source = session.Id(rule.Source);
+            string target = session.Id(rule.Target);
+            int row = rows.GetValueOrDefault(target);
+            rows[target] = row + 1;
+            if (!_nodes.TryGetValue(source, out StatGraphNode? from) || !_nodes.TryGetValue(target, out StatGraphNode? to))
+            {
+                continue;
+            }
+            int index = i;
+            bool temporary = i >= session.OriginalRuleCount;
+            var label = new Button(() => _window.EditLink(source, target, index))
+            {
+                name = $"rule-{i}",
+                text = RuleText(rule),
+                tooltip = $"{session.Definition(source).Name} → {session.Definition(target).Name}\n" +
+                    (temporary ? "클릭으로 편집 · 우클릭으로 연동 삭제" : "원본 규칙 · 읽기 전용")
+            };
+            label.AddToClassList("wire");
+            label.style.color = from.Tint;
+            label.style.borderTopColor = label.style.borderBottomColor = from.Tint;
+            label.style.borderLeftColor = label.style.borderRightColor = from.Tint;
+            _plane.Add(label);
+            _wires.Add(new Wire(from, to, row, label, index, temporary));
+        }
+
+        if (_nodes.Values.All(node => node.SavedPoint == null))
+        {
+            Arrange();
+            return;
+        }
+        // 다른 방향이나 관계 화면에서 추가된 노드만 빈 곳에 배치한다.
+        foreach (StatGraphNode node in _nodes.Values)
+        {
+            if (node.SavedPoint is Vector2 saved)
+            {
+                node.Move(saved);
+                continue;
+            }
+            StatGraphNode? target = _wires.FirstOrDefault(w => w.From == node && w.To.SavedPoint != null)?.To;
+            IEnumerable<StatGraphNode> placed = _nodes.Values.Where(n => n.SavedPoint != null);
+            float edge = target != null ? placed.Min(n => Start(n)) - Length(node) - 164 :
+                placed.Max(n => Start(n) + Length(n)) + 164;
+            node.Move(_session.IsVertical ? new Vector2(0, edge + node.FormulaHeight) : new Vector2(edge, 0));
+        }
+        PositionWires();
+        if (fit)
+        {
+            Fit();
+        }
+    }
+
+    internal static string RuleText(StatScalingRule rule) =>
+        $"{rule.Per}당 {StatText.FormatAmount(rule.Op, rule.Amount)}";
+
+    private void ChangeValue(string id, int value)
+    {
+        _session.SetInput(id, value);
+        foreach (StatGraphNode node in _nodes.Values)
+        {
+            node.Refresh();
+        }
+    }
+
+    internal void Select(string id)
+    {
+        foreach (StatGraphNode node in _nodes.Values)
+        {
+            node.EnableInClassList("selected", node.Id == id);
+        }
+    }
+
+    private void Menu(ContextualMenuPopulateEvent evt)
+    {
+        if (_session == null || !_session.IsSimulating)
+        {
+            return;
+        }
+        StatGraphNode? hit = Hit(evt.localMousePosition);
+        Wire? wire = _wires.Find(w => w.Label == evt.target);
+        if (hit == null)
+        {
+            wire ??= HitWire(evt.localMousePosition);
+        }
+        if (wire != null)
+        {
+            evt.StopPropagation();
+            if (wire.IsTemporary)
+            {
+                evt.menu.AppendAction("연동 편집…", _ => _window.EditLink(wire.From.Id, wire.To.Id, wire.Index));
+                evt.menu.AppendAction("연동 삭제", _ => _window.DeleteLink(wire.Index));
+            }
+            else
+            {
+                evt.menu.AppendAction("원본 규칙 · 읽기 전용", _ => { }, DropdownMenuAction.Status.Disabled);
+            }
+            return;
+        }
+        if (hit != null)
+        {
+            if (_session.IsTemporary(hit.Id))
+            {
+                evt.menu.AppendAction("임시 스탯 삭제", _ => _window.DeleteStat(hit.Id));
+            }
+            else if (_session.FocusId != hit.Id && _nodes.Count > 1 && !_wires.Any(w => w.From == hit || w.To == hit))
+            {
+                evt.menu.AppendAction(_session.FocusId == null ? "배치 해제" : "이 화면에서 숨기기", _ =>
+                {
+                    _session.Positions.Remove(hit.Id);
+                    _window.Refresh();
+                });
+            }
+            return;
+        }
+        if (evt.target is Button)
+        {
+            return;
+        }
+
+        Vector2 point = ToGraph(evt.localMousePosition);
+        evt.StopPropagation();
+        evt.menu.AppendAction("새 임시 스탯 만들기…", _ => _window.NewStat(point));
+        evt.menu.AppendSeparator();
+        foreach (StatKey key in _session.Registry.OrderedKeys)
+        {
+            StatDef def = _session.Registry.GetDef(key);
+            if (_nodes.ContainsKey(def.Id))
+            {
+                continue;
+            }
+            string category = _session.CategoryName(def.Category);
+            evt.menu.AppendAction($"노드 추가/{category}/{def.Name}  ({def.Id})", _ => _window.AddNode(def.Id, point));
+        }
+    }
+
+    // 그리기와 선택에 같은 화면 좌표를 써서 줌에 관계없이 클릭 폭을 유지한다.
+    private (Vector2 Start, Vector2 Mid, Vector2 End, Vector2 Handle) Curve(Wire wire)
+    {
+        Vector2 start = _pan + wire.From.Output * _scale;
+        Vector2 end = _pan + wire.To.Input(wire.Row) * _scale;
+        Vector2 mid = _pan + wire.Middle * _scale;
+        float span = Mathf.Abs(Vector2.Dot(end - start, Direction));
+        Vector2 handle = Direction * Mathf.Clamp(span * 0.25f, 12, 100);
+        return (start, mid, end, handle);
+    }
+
+    private Wire? HitWire(Vector2 local)
+    {
+        Wire? nearest = null;
+        float best = 6f;
+        foreach (Wire wire in _wires)
+        {
+            (Vector2 start, Vector2 mid, Vector2 end, Vector2 handle) = Curve(wire);
+            float distance = Mathf.Min(
+                HandleUtility.DistancePointBezier(local, start, mid, start + handle, mid - handle),
+                HandleUtility.DistancePointBezier(local, mid, end, mid + handle, end - handle));
+            if (distance <= best)
+            {
+                best = distance;
+                nearest = wire;
+            }
+        }
+        return nearest;
+    }
+
+    private StatGraphNode? Hit(Vector2 local)
+    {
+        Vector2 point = ToGraph(local);
+        foreach (StatGraphNode node in _nodes.Values.Reverse())
+        {
+            if (new Rect(node.Point, new Vector2(node.Width, node.Height)).Contains(point))
+            {
+                return node;
+            }
+        }
+        return null;
+    }
+
+    private void Begin(PointerDownEvent evt)
+    {
+        if (evt.button != 0 || _pointer >= 0 || evt.target is not VisualElement target ||
+            target is Button || target.GetFirstAncestorOfType<Button>() != null ||
+            target is IntegerField || target.GetFirstAncestorOfType<IntegerField>() != null)
+        {
+            return;
+        }
+        Focus();
+        Vector2 local = evt.localPosition;
+        StatGraphNode? node = target as StatGraphNode ?? target.GetFirstAncestorOfType<StatGraphNode>();
+        if (node != null)
+        {
+            _window.SelectStat(node.Id);
+        }
+        else if (_session.IsSimulating && HitWire(local) is Wire wire)
+        {
+            _window.EditLink(wire.From.Id, wire.To.Id, wire.Index);
+            evt.StopPropagation();
+            return;
+        }
+        if (target.name == "output" && _session.IsSimulating)
+        {
+            _source = node;
+            _mouse = local;
+        }
+        else
+        {
+            _moving = node;
+            _anchor = node == null ? local - _pan : ToGraph(local) - node.Point;
+        }
+        _pointer = evt.pointerId;
+        this.CapturePointer(_pointer);
+        evt.StopPropagation();
+    }
+
+    private void MovePointer(PointerMoveEvent evt)
+    {
+        if (_pointer != evt.pointerId)
+        {
+            return;
+        }
+        Vector2 local = evt.localPosition;
+        if (_source != null)
+        {
+            _mouse = local;
+            _destination?.RemoveFromClassList("destination");
+            _destination = Hit(local);
+            _destination?.AddToClassList("destination");
+            MarkDirtyRepaint();
+        }
+        else if (_moving != null)
+        {
+            _fitted = false;
+            _moving.Move(ToGraph(local) - _anchor);
+            PositionWires();
+        }
+        else
+        {
+            _fitted = false;
+            _pan = local - _anchor;
+            TransformPlane();
+        }
+    }
+
+    private void End(PointerUpEvent evt)
+    {
+        if (_pointer != evt.pointerId)
+        {
+            return;
+        }
+        StatGraphNode? source = _source;
+        StatGraphNode? target = Hit(evt.localPosition);
+        Cancel();
+        if (source != null && target != null && source != target && contentRect.Contains(evt.localPosition))
+        {
+            _window.EditLink(source.Id, target.Id);
+        }
+    }
+
+    private void Cancel()
+    {
+        int pointer = _pointer;
+        _pointer = -1;
+        _moving = null;
+        _source = null;
+        _destination?.RemoveFromClassList("destination");
+        _destination = null;
+        if (pointer >= 0 && this.HasPointerCapture(pointer))
+        {
+            this.ReleasePointer(pointer);
+        }
+        MarkDirtyRepaint();
+    }
+
+    internal void Arrange()
+    {
+        var depth = new Dictionary<string, int>();
+        ReadOnlySpan<int> order = _session.Registry.EvalOrder;
+        ILookup<string, Wire> inputs = _wires.ToLookup(w => w.To.Id);
+        ILookup<string, Wire> outputs = _wires.ToLookup(w => w.From.Id);
+        foreach (int index in order)
+        {
+            string id = _session.Id(_session.Registry.GetKeyAt(index));
+            if (_nodes.ContainsKey(id))
+            {
+                depth[id] = inputs[id].Select(w => depth[w.From.Id] + 1).DefaultIfEmpty().Max();
+            }
+        }
+        // 짧은 가지를 합류 지점에 붙여 다른 층의 노드를 가로지르는 선을 줄인다.
+        for (int i = order.Length - 1; i >= 0; i--)
+        {
+            string id = _session.Id(_session.Registry.GetKeyAt(order[i]));
+            if (outputs.Contains(id))
+            {
+                depth[id] = outputs[id].Min(w => depth[w.To.Id]) - 1;
+            }
+        }
+
+        float position = 0;
+        foreach (IGrouping<int, StatGraphNode> layer in _nodes.Values.GroupBy(node => depth[node.Id]).OrderBy(group => group.Key))
+        {
+            float gap = _session.IsVertical ? 76 : 44;
+            float across = -(layer.Sum(node => Breadth(node) + gap) - gap) / 2;
+            float length = layer.Max(Length);
+            foreach (StatGraphNode node in layer)
+            {
+                float along = position + (length - Length(node)) * 0.5f;
+                Vector2 point = _session.IsVertical ? new Vector2(across, along) : new Vector2(along, across);
+                node.Move(point + new Vector2(0, node.FormulaHeight));
+                across += Breadth(node) + gap;
+            }
+            position += length + (_session.IsVertical ? 94 : 164);
+        }
+        PositionWires();
+        Fit();
+    }
+
+    private float Start(StatGraphNode node) => _session.IsVertical ? node.Point.y - node.FormulaHeight : node.Point.x;
+    private float Length(StatGraphNode node) => _session.IsVertical ? node.Height + node.FormulaHeight : node.Width;
+    private float Breadth(StatGraphNode node) => _session.IsVertical ? node.Width : node.Height + node.FormulaHeight;
+    private float Side(StatGraphNode node) => _session.IsVertical ? node.Point.x : node.Point.y - node.FormulaHeight;
+
+    private void PositionWires()
+    {
+        var used = new List<Vector2>();
+        bool vertical = _session.IsVertical;
+        Vector2 cross = vertical ? Vector2.right : Vector2.up;
+        foreach (Wire wire in _wires)
+        {
+            Vector2 start = wire.From.Output;
+            Vector2 end = wire.To.Input(wire.Row);
+            Vector2 mid = (start + end) / 2;
+            float side = Vector2.Dot(mid, cross);
+            float clearance = vertical ? 72 : 49;
+            foreach (StatGraphNode node in _nodes.Values)
+            {
+                if (node == wire.From || node == wire.To)
+                {
+                    continue;
+                }
+                if (Start(node) > Vector2.Dot(start, Direction) && Start(node) + Length(node) < Vector2.Dot(end, Direction))
+                {
+                    side = Mathf.Min(side, Side(node) - clearance);
+                }
+            }
+            if (Vector2.Dot(end - start, Direction) < (vertical ? 56 : 106))
+            {
+                side = Mathf.Min(Side(wire.From), Side(wire.To)) - clearance;
+            }
+            mid += cross * (side - Vector2.Dot(mid, cross));
+            while (used.Any(p => Mathf.Abs(p.x - mid.x) < 100 && Mathf.Abs(p.y - mid.y) < 29))
+            {
+                mid -= cross * (vertical ? 102 : 31);
+            }
+            wire.Middle = mid;
+            used.Add(mid);
+            wire.Label.style.left = mid.x - 47;
+            wire.Label.style.top = mid.y - 12;
+        }
+        MarkDirtyRepaint();
+    }
+
+    internal void Fit()
+    {
+        _fitted = true;
+        if (_nodes.Count == 0 || contentRect.width <= 1 || contentRect.height <= 1)
+        {
+            return;
+        }
+        Vector2 low = new(float.MaxValue, float.MaxValue);
+        Vector2 high = new(float.MinValue, float.MinValue);
+        foreach (StatGraphNode node in _nodes.Values)
+        {
+            low = Vector2.Min(low, node.Point - new Vector2(20, node.FormulaHeight + 12));
+            high = Vector2.Max(high, node.Point + new Vector2(node.Width + 20, node.Height + 12));
+        }
+        foreach (Wire wire in _wires)
+        {
+            low = Vector2.Min(low, wire.Middle - new Vector2(48, 14));
+            high = Vector2.Max(high, wire.Middle + new Vector2(48, 14));
+        }
+        Vector2 extent = high - low;
+        _scale = Mathf.Clamp(Mathf.Min((contentRect.width - 16) / extent.x, (contentRect.height - 16) / extent.y), 0.1f, 1);
+        _pan = contentRect.center - (low + high) * (0.5f * _scale);
+        TransformPlane();
+    }
+
+    internal void ActualSize() => ZoomAt(1, contentRect.center);
+    internal void Zoom(float factor) => ZoomAt(_scale * factor, contentRect.center);
+    private Vector2 ToGraph(Vector2 local) => (local - _pan) / _scale;
+
+    private void ZoomAt(float scale, Vector2 pivot)
+    {
+        _fitted = false;
+        Vector2 position = ToGraph(pivot);
+        _scale = Mathf.Clamp(scale, 0.1f, 2);
+        _pan = pivot - position * _scale;
+        TransformPlane();
+    }
+
+    private void TransformPlane()
+    {
+        _plane.style.translate = new Translate(_pan.x, _pan.y);
+        _plane.style.scale = new Scale(new Vector3(_scale, _scale, 1));
+        _window.ZoomChanged(_scale);
+        MarkDirtyRepaint();
+    }
+
+    private void Draw(MeshGenerationContext context)
+    {
+        Painter2D pen = context.painter2D;
+        pen.lineWidth = 1;
+        pen.strokeColor = new Color32(52, 52, 52, 255);
+        float step = Mathf.Max(16, 28 * _scale);
+        pen.BeginPath();
+        for (float x = _pan.x % step; x < contentRect.width; x += step)
+        {
+            pen.MoveTo(new Vector2(x, 0));
+            pen.LineTo(new Vector2(x, contentRect.height));
+        }
+        for (float y = _pan.y % step; y < contentRect.height; y += step)
+        {
+            pen.MoveTo(new Vector2(0, y));
+            pen.LineTo(new Vector2(contentRect.width, y));
+        }
+        pen.Stroke();
+        pen.lineWidth = 2;
+        foreach (Wire wire in _wires)
+        {
+            (Vector2 start, Vector2 mid, Vector2 end, Vector2 handle) = Curve(wire);
+            pen.strokeColor = wire.From.Tint;
+            pen.BeginPath();
+            pen.MoveTo(start);
+            Segment(start, mid);
+            Segment(mid, end);
+            pen.Stroke();
+
+            // 도착 포트 바로 앞에 영향 방향을 표시한다.
+            Vector2 tip = end - Direction * (5 * _scale);
+            Vector2 normal = new(-Direction.y, Direction.x);
+            float size = Mathf.Clamp(8 * _scale, 4, 10);
+            pen.fillColor = wire.From.Tint;
+            pen.BeginPath();
+            pen.MoveTo(tip);
+            pen.LineTo(tip - Direction * size + normal * (size * 0.55f));
+            pen.LineTo(tip - Direction * size - normal * (size * 0.55f));
+            pen.ClosePath();
+            pen.Fill();
+
+            void Segment(Vector2 a, Vector2 b)
+            {
+                if (!wire.IsTemporary)
+                {
+                    pen.BezierCurveTo(a + handle, b - handle, b);
+                    return;
+                }
+
+                // 임시 연동은 같은 곡선을 일정한 화면 간격으로 끊어 그린다.
+                int steps = Mathf.Clamp(Mathf.CeilToInt(Vector2.Distance(a, b) / 5), 8, 256);
+                for (int i = 1; i <= steps; i++)
+                {
+                    float t = (float)i / steps;
+                    float u = 1 - t;
+                    Vector2 p = u * u * u * a + 3 * u * u * t * (a + handle) +
+                        3 * u * t * t * (b - handle) + t * t * t * b;
+                    if (i % 2 == 0)
+                    {
+                        pen.MoveTo(p);
+                    }
+                    else
+                    {
+                        pen.LineTo(p);
+                    }
+                }
+            }
+        }
+        if (_source != null)
+        {
+            pen.strokeColor = _source.Tint;
+            pen.BeginPath();
+            pen.MoveTo(_pan + _source.Output * _scale);
+            pen.LineTo(_mouse);
+            pen.Stroke();
+        }
+    }
+}

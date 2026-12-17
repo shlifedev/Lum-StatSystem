@@ -1,0 +1,8 @@
+{
+    "name": "Lumera.Stats",
+    "rootNamespace": "Lumera.Stats",
+    "references": [],
+    "overrideReferences": true,
+    "precompiledReferences": [],
+    "noEngineReferences": true
+}
