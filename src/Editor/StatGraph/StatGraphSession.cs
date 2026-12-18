@@ -207,6 +207,13 @@ internal sealed class StatGraphSession
 
     internal void PlaceNode(string id, Vector2 point)
     {
+        // Switch only after the dialog has been accepted and a new stat has passed validation.
+        if (!IsSimulating)
+        {
+            SetMode(true);
+            SetFocus(FocusId, Scope);
+        }
+
         var position = new Placement();
         if (IsVertical)
         {
@@ -216,7 +223,8 @@ internal sealed class StatGraphSession
         {
             position.Horizontal = point;
         }
-        Positions.Add(id, position);
+        // Switching modes can already have revealed this node as an upstream input.
+        Positions[id] = position;
         if (FocusId != null)
         {
             _simulationLayout.TryAdd(id, new Placement());

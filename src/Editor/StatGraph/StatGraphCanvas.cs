@@ -208,7 +208,7 @@ internal sealed class StatGraphCanvas : VisualElement
 
     private void Menu(ContextualMenuPopulateEvent evt)
     {
-        if (_groups != null || _session == null || !_session.IsSimulating)
+        if (_groups != null || _session == null)
         {
             return;
         }
@@ -217,6 +217,10 @@ internal sealed class StatGraphCanvas : VisualElement
         if (hit == null)
         {
             wire ??= HitWire(evt.localMousePosition);
+        }
+        if (!_session.IsSimulating && (hit != null || wire != null))
+        {
+            return;
         }
         StatGraphText text = StatGraphText.Current;
         if (wire != null)
@@ -258,6 +262,11 @@ internal sealed class StatGraphCanvas : VisualElement
         evt.StopPropagation();
         evt.menu.AppendAction(text.MenuNewTempStat, _ => _window.NewStat(point));
         evt.menu.AppendSeparator();
+        if (_nodes.Count == _session.Registry.Count)
+        {
+            evt.menu.AppendAction(text.MenuAddNode, _ => { }, DropdownMenuAction.Status.Disabled);
+            return;
+        }
         foreach (StatKey key in _session.Registry.OrderedKeys)
         {
             StatDef<double> def = _session.Registry.GetDef(key);
@@ -638,7 +647,9 @@ internal sealed class StatGraphCanvas : VisualElement
     {
         Painter2D pen = context.painter2D;
         pen.lineWidth = 1;
-        pen.strokeColor = new Color32(52, 52, 52, 255);
+        pen.strokeColor = _session != null && _session.IsSimulating
+            ? new Color32(47, 60, 69, 255)
+            : new Color32(52, 52, 52, 255);
         float step = Mathf.Max(16, 28 * _scale);
         pen.BeginPath();
         for (float x = _pan.x % step; x < contentRect.width; x += step)

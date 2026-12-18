@@ -186,16 +186,18 @@ def simulation_node(x, y, w, name, ident, tint, base, rows=(), final=None, selec
 
 def window_chrome(h, source, groups, details, relations, status):
     """Toolbar, stat list and status bar. groups: (category, [stat names])."""
-    b = [f'<rect x="160" y="34" width="640" height="{h - 60}" fill="{CANVAS}"/>']
+    b = [f'<rect x="160" y="34" width="640" height="{h - 60}" fill="#222c33"/>']
     # Toolbar
     b.append(f'<rect width="800" height="34" fill="{BAR}"/><path d="M0 34.5 H800" stroke="{LINE}"/>')
     b.append(f'<rect x="7" y="4" width="58" height="26" rx="3" fill="{CANVAS}"/>')
     b.append(f'<rect x="9" y="6" width="28" height="22" rx="2" fill="{BUTTON}"/>')
     b.append(f'<rect x="71" y="5" width="30" height="24" rx="2" fill="{BUTTON}"/>')
     b.append(f'<path stroke="{TEXT}" stroke-width="1.4" fill="none" d="M16 15h4v4h-4z M26 10h4v4h-4z M26 20h4v4h-4z M20 17h3 M26 12h-3v10h3 M44 10v14h14 M47 20l4-5 3 2 4-6 M79 11h14v12H79z M84 11v12"/>')
-    b.append(f'<rect x="107" y="4" width="64" height="26" rx="3" fill="{CANVAS}"/>')
-    b.append(f'<rect x="139" y="6" width="30" height="22" rx="2" fill="{BUTTON}"/>')
-    b.append(f'<path stroke="{TEXT}" stroke-width="1.5" fill="none" stroke-linejoin="round" stroke-linecap="round" d="M116 17Q124 6 132 17Q124 28 116 17Z M126.5 17a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0 M151 10h6 M152 10v5l-5 9h14l-5-9V10 M150 19h8 M183 10l-4 4 4 4 M179 14h9a5 5 0 0 1 0 10h-5"/>')
+    b.append(f'<rect x="107" y="4" width="140" height="26" rx="3" fill="{CANVAS}"/>')
+    b.append(text(135, 21, "View", 11.5, TEXT, None, "middle"))
+    b.append(f'<rect x="162" y="6" width="83" height="22" rx="2" fill="{BUTTON}"/>')
+    b.append(text(203, 21, "Simulation", 11.5, "#ffffff", 700, "middle"))
+    b.append(f'<path stroke="{TEXT}" stroke-width="1.5" fill="none" stroke-linejoin="round" stroke-linecap="round" d="M263 10l-4 4 4 4 M259 14h9a5 5 0 0 1 0 10h-5"/>')
     b.append(text(515, 21, "ID", 11.5, TEXT, 700))
     b.append(f'<path stroke="{TEXT}" stroke-width="1.4" fill="none" d="M552 12h7 M552 17h5 M552 22h3 M563 10v14m-3-3 3 3 3-3 M583 11v12 M597 11v12 M586 17h8m-3-3 3 3-3 3 M615 10h5v5h-5z M624 10h5v5h-5z M615 19h5v5h-5z M624 19h5v5h-5z"/>')
     b.append(text(645, 21, "−", 14))
@@ -280,7 +282,7 @@ def stat_graph_window():
                           [("Cells", "+40", RED), ("Efficiency", "+20%", GREEN)], "108", selected=True))
     b.append(formula(705, 131, [("0 + 72 → 72", None)], 11))
     b.append(simulation_node(625, 142, 160, "Range", "range", BLUE, "0", [("Power", "+72", ORANGE)], "72"))
-    for value, (x, y) in enumerate([(152, 64), (254, 8), (169, 165), (580, 190), (366, 100)], 1):
+    for value, (x, y) in enumerate([(152, 64), (246, 8), (169, 165), (580, 190), (366, 100)], 1):
         b.append(f'<circle cx="{x}" cy="{y}" r="9.5" fill="#ffffff"/>' + text(x, y + 4, value, 11.5, "#0b1020", 700, "middle"))
     save_window("stat-graph-window", h, "\n".join(b))
 

@@ -72,12 +72,12 @@ public sealed class FlightStatsSource : IStatGraphSource
 ```
 
 - `Registry` must be frozen and contain at least one stat. Optional `BaseValues` sets starting simulation values by stat ID, and optional `CategoryNames` maps category keys to display labels.
-- Select a stat in the sidebar. **Original** shows its direct links. **Simulation** also expands the input chain so you can edit source values and watch the result change. Click the highlighted **Inputs** button to return to direct links. **Outputs** traces downstream stats.
+- Select a stat in the sidebar. **View** shows its direct links. **Simulation** also expands the input chain so you can edit source values and watch the result change. Click the highlighted **Inputs** button to return to direct links. **Outputs** traces downstream stats.
 - Use the arrow icon to switch between horizontal and vertical layouts. **ID** switches formula labels between display names and stat IDs.
-- Click a source link in either mode to edit **Per**, **Amount**, or **Operation**. From **Original**, **Apply in Simulation** opens the edited copy. To restore just that rule, click **Use Original** and apply.
+- Click a source link in either mode to edit **Per**, **Amount**, or **Operation**. From **View**, **Apply in Simulation** opens the edited copy. To restore just that rule, click **Use Original** and apply.
 - In **Example**, try a source value and a target base value to see the formula for this link alone. **Apply in Simulation** applies the rule and leaves the graph’s input values unchanged.
-- In **Simulation**, right-click empty canvas space to create a temporary stat or place a hidden node. Drag a node's `+` port onto another node to create a temporary link. Click its label to edit it or right-click to delete it.
-- Original sources stay read-only. Temporary edits apply only if a separate candidate registry validates and freezes cleanly. Switching between **Original** and **Simulation** keeps temporary edits. Switching sources, clicking **Reload** or **Reset**, closing the window, or reloading scripts discards them.
+- In either mode, right-click empty canvas space to create a temporary stat or place a hidden node. From **View**, confirm with **Add in Simulation** to switch to the blue-gray simulation board. Cancel to stay in **View**. Drag a node's `+` port onto another node to create a temporary link. Click its label to edit it or right-click to delete it.
+- Original sources stay read-only. Temporary edits apply only if a separate candidate registry validates and freezes cleanly. Switching between **View** and **Simulation** keeps temporary edits. Switching sources, clicking **Reload** or **Reset**, closing the window, or reloading scripts discards them.
 
 ## Fractions and multipliers
 

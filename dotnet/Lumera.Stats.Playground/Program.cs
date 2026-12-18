@@ -191,7 +191,7 @@ public static partial class StatGraph
         {
             return Text.ErrorInvalidId;
         }
-        if (_session.Registry.TryGetKey(id, out _))
+        if (_session.Preview.Registry.TryGetKey(id, out _))
         {
             return string.Format(Text.ErrorDuplicateIdFormat, id);
         }

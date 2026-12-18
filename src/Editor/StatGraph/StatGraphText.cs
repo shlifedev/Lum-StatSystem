@@ -62,6 +62,9 @@ internal sealed class StatGraphText
     public required string FormulaIdsTooltip { get; init; }
     public required string FoldCategoryTooltip { get; init; }
     public required string StatsTooltip { get; init; }
+    public required string ViewButton { get; init; }
+    public required string AddInSimulationButton { get; init; }
+    public required string SwitchForAddNotice { get; init; }
     public required string OriginalButton { get; init; }
     public required string OriginalTooltip { get; init; }
     public required string SimulationButton { get; init; }
@@ -320,6 +323,9 @@ internal sealed class StatGraphText
         FormulaIdsTooltip = "Use stat IDs in formulas instead of display names",
         FoldCategoryTooltip = "Expand or collapse this category",
         StatsTooltip = "Show or hide the stat list",
+        ViewButton = "View",
+        AddInSimulationButton = "Add in Simulation",
+        SwitchForAddNotice = "Adding a stat or node switches to Simulation. Your source stays unchanged.",
         OriginalButton = "Original",
         OriginalTooltip = "View the read-only source. Simulation changes are kept.",
         SimulationButton = "Simulation",
@@ -464,6 +470,9 @@ internal sealed class StatGraphText
         FormulaIdsTooltip = "수식에서 스탯 이름과 ID 전환",
         FoldCategoryTooltip = "분류 접기 또는 펼치기",
         StatsTooltip = "스탯 목록 표시 또는 숨기기",
+        ViewButton = "보기",
+        AddInSimulationButton = "시뮬레이션에서 추가",
+        SwitchForAddNotice = "추가하면 시뮬레이션 모드로 전환합니다. 원본 데이터는 바뀌지 않습니다.",
         OriginalButton = "원본",
         OriginalTooltip = "읽기 전용 원본을 봅니다. 시뮬레이션 변경 사항은 유지됩니다.",
         SimulationButton = "시뮬레이션",
@@ -608,6 +617,9 @@ internal sealed class StatGraphText
         FormulaIdsTooltip = "数式のステータス名と ID を切り替え",
         FoldCategoryTooltip = "カテゴリを折りたたむ／展開する",
         StatsTooltip = "ステータス一覧を表示または非表示にします",
+        ViewButton = "表示",
+        AddInSimulationButton = "シミュレーションで追加",
+        SwitchForAddNotice = "追加するとシミュレーションモードに切り替わります。元のデータは変更されません。",
         OriginalButton = "オリジナル",
         OriginalTooltip = "読み取り専用のオリジナルを表示します。シミュレーションの変更は保持されます。",
         SimulationButton = "シミュレーション",
@@ -752,6 +764,9 @@ internal sealed class StatGraphText
         FormulaIdsTooltip = "在公式中切换属性名称和 ID",
         FoldCategoryTooltip = "展开或折叠分类",
         StatsTooltip = "显示或隐藏属性列表",
+        ViewButton = "查看",
+        AddInSimulationButton = "在模拟中添加",
+        SwitchForAddNotice = "添加后会切换到模拟模式，原始数据不会改变。",
         OriginalButton = "原始",
         OriginalTooltip = "查看只读原始数据。模拟中的更改将被保留。",
         SimulationButton = "模拟",
@@ -896,6 +911,9 @@ internal sealed class StatGraphText
         FormulaIdsTooltip = "在公式中切換屬性名稱和 ID",
         FoldCategoryTooltip = "展開或收合分類",
         StatsTooltip = "顯示或隱藏屬性清單",
+        ViewButton = "檢視",
+        AddInSimulationButton = "在模擬中新增",
+        SwitchForAddNotice = "新增後會切換到模擬模式，原始資料不會改變。",
         OriginalButton = "原始",
         OriginalTooltip = "檢視唯讀原始資料。模擬中的變更將被保留。",
         SimulationButton = "模擬",

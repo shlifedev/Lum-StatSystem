@@ -119,10 +119,10 @@ function translate() {
   );
   icon($('analysis'), 'M2 2v14h14 M5 12l4-5 3 2 4-6', t.Analysis + ' (G)');
   icon($('list'), 'M1.5 2.5h15v13h-15z M6.5 3v12 M4 5v8', t.StatsTooltip);
-  icon($('original'), 'M1 9Q9 -2 17 9Q9 20 1 9Z M11.5 9a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0', t.OriginalButton);
-  $('original').title += '\n' + t.OriginalTooltip;
-  icon($('simulation'), 'M6 2h6 M7 2v5l-5 9h14l-5-9V2 M5 11h8', t.SimulationButton);
-  $('simulation').title += '\n' + t.SimulationTooltip;
+  $('original').textContent = t.ViewButton;
+  $('original').title = t.OriginalTooltip;
+  $('simulation').textContent = t.SimulationButton;
+  $('simulation').title = t.SimulationTooltip;
   icon($('reset'), 'M6 2L2 6l4 4 M2 6h9a5 5 0 0 1 0 10H6', t.ResetTitle);
   icon($('fit'), 'M2 7V2h5 M11 2h5v5 M16 11v5h-5 M7 16H2v-5', t.FitButton);
   $('fit').title += '\n' + t.FitTooltip;
@@ -168,6 +168,7 @@ function render(refit = false) {
   snapshot();
   active('nodes', !analysis);
   active('analysis', analysis);
+  document.body.classList.toggle('simulating', g.Simulation);
   active('original', !g.Simulation);
   active('simulation', g.Simulation);
   active('ids', ids);
@@ -1005,15 +1006,25 @@ function edit(e) {
   amount.focus();
   amount.select();
 }
+function addDialog(title, add) {
+  const fields = dialog(title, g.Simulation ? t.AddButton : t.AddInSimulationButton, add);
+  if (!g.Simulation) el('div', fields, 'switch-notice', t.SwitchForAddNotice);
+  return fields;
+}
+function placed(id, point) {
+  // Use the simulation layout even when this action started in View.
+  if (!g.Simulation) snapshot();
+  positions().set(id, { x: point[0], y: point[1] });
+  selection = id;
+  $('search').value = '';
+  render();
+}
 function newStat(point) {
-  const fields = dialog(t.AddTempStatTitle, t.AddButton, () => {
+  const fields = addDialog(t.AddTempStatTitle, () => {
     const id = key.value.trim(),
       error = api.AddStat(id, name.value.trim(), cat.value, base.valueAsNumber);
     if (error) return error;
-    positions().set(id, { x: point[0], y: point[1] });
-    selection = id;
-    $('search').value = '';
-    render();
+    placed(id, point);
   });
   fields.oninput = null;
   const name = field(fields, t.FieldName, '', 'text'),
@@ -1030,11 +1041,13 @@ function popup(e, choices) {
   e.preventDefault();
   e.stopPropagation();
   menu.replaceChildren();
-  for (const [text, fn] of choices)
-    button(menu, '', text, () => {
+  for (const [text, fn] of choices) {
+    const item = button(menu, '', text, () => {
       menu.hidden = true;
       fn();
     });
+    item.disabled = !fn;
+  }
   menu.hidden = false;
   at(
     menu,
@@ -1058,10 +1071,10 @@ function edgeMenu(evt, e) {
   popup(evt, choices);
 }
 box.oncontextmenu = (e) => {
-  if (!g.Simulation || groups || e.target.closest('input')) return;
+  if (groups || e.target.closest('input')) return;
   const key = e.target.closest('.node')?.dataset.key;
   if (key) {
-    if (nodes.get(key).Temporary)
+    if (g.Simulation && nodes.get(key).Temporary)
       popup(e, [
         [
           t.MenuDeleteTempStat,
@@ -1085,12 +1098,10 @@ box.oncontextmenu = (e) => {
     choices.push([
       t.MenuAddNode,
       () => {
-        const fields = dialog(t.MenuAddNode, t.AddButton, () => {
+        const fields = addDialog(t.MenuAddNode, () => {
           const id = list.value;
           api.Place(id);
-          positions().set(id, { x: point[0], y: point[1] });
-          selection = id;
-          render();
+          placed(id, point);
         });
         const list = el('select', fields);
         list.style.width = '100%';
@@ -1098,6 +1109,7 @@ box.oncontextmenu = (e) => {
           if (!n.Visible) list.add(new Option(n.name + ' (' + n.id + ')', n.id));
       },
     ]);
+  else choices.push([t.MenuAddNode, null]);
   popup(e, choices);
 };
 function load(i) {

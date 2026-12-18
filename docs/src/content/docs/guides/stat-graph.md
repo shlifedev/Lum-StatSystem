@@ -12,7 +12,7 @@ Stat Graph is a Unity Editor window that draws a `StatRegistry<TValue>` as a nod
 *Illustration of the window with the built-in sample.*
 
 1. Pick which registry to display from the source dropdown at the top left.
-2. Select the eye for **Original** (read-only) or the flask for **Simulation** (editable base values and temporary stats or links).
+2. Choose **View** to inspect the source. Select **Simulation** to try temporary changes on a blue-gray board.
 3. Enter a base value directly or click −/+ to update every dependent stat right away.
 4. Each link label shows the scaling rule (`+2 per 3` means `amount` +2 per `per` 3).
 5. The formula above a node shows how it reached its current value.
@@ -38,24 +38,24 @@ Remove the symbol to exclude the window from your project again.
 ## Try it
 
 1. Pick **Sample · Power System** in the source dropdown.
-2. Click the flask to open **Simulation**.
+2. Click **Simulation**.
 3. Change **Cells** from 4 to 5 and press Enter.
 
 **Power** goes from 108 to 120, and **Range** goes from 72 to 80.
 
 A few more things you can do in the window:
 
-- Click any existing link in either mode to change **Per**, **Amount**, or **Operation**. From **Original**, **Apply in Simulation** switches to the edited copy. To revert just that rule, click **Use Original** and apply.
+- Click any existing link in either mode to change **Per**, **Amount**, or **Operation**. From **View**, **Apply in Simulation** switches to the edited copy. To revert just that rule, click **Use Original** and apply.
 - In **Example**, try a source value and a target base value to see the formula for this link alone. **Apply in Simulation** applies the rule and leaves the graph’s input values unchanged.
-- In **Simulation**, right-click empty space to add a temporary stat.
+- In either mode, right-click the empty board and select **New Temporary Stat** or **Add Node**. From **View**, confirm with **Add in Simulation** to switch modes. Cancel to stay in **View**.
 - In **Simulation**, drag a node's `+` port onto another node to add a temporary link.
-- Select a stat in the sidebar. **Original** shows its direct links. **Simulation** also expands the input chain so you can edit source values and watch the result change. Click the highlighted **Inputs** button to return to direct links. **Outputs** traces downstream stats.
+- Select a stat in the sidebar. **View** shows its direct links. **Simulation** also expands the input chain so you can edit source values and watch the result change. Click the highlighted **Inputs** button to return to direct links. **Outputs** traces downstream stats.
 - Click the sidebar icon to hide or show the list. Click a category name to fold its rows. Searching also finds hidden stats.
 - Switch between **Overview** and **Groups** above the list. The icon beside a category opens that group.
 - Click **ID** to use stat IDs in formulas. Click again to show names. The next three icons show evaluation order, switch layout direction, and arrange nodes.
 - Click a solid scaling link or its label to edit the rule in Simulation. Dashed lines mark temporary links.
 
-Switching between **Original** and **Simulation** keeps your temporary edits. Your source data stays read-only, and **Reset** (Reset Simulation), **Reload**, switching sources, or closing the window discards temporary changes.
+Switching between **View** and **Simulation** keeps your temporary edits. Your source data stays read-only, and **Reset** (Reset Simulation), **Reload**, switching sources, or closing the window discards temporary changes.
 
 ## Compare growth curves
 

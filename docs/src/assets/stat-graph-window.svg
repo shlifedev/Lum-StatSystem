@@ -2,15 +2,17 @@
 <defs><clipPath id="window"><rect width="800" height="430" rx="8"/></clipPath></defs>
 <g clip-path="url(#window)">
 <rect width="800" height="430" fill="#383838"/>
-<rect x="160" y="34" width="640" height="370" fill="#2b2b2b"/>
+<rect x="160" y="34" width="640" height="370" fill="#222c33"/>
 <rect width="800" height="34" fill="#3c3c3c"/><path d="M0 34.5 H800" stroke="#232323"/>
 <rect x="7" y="4" width="58" height="26" rx="3" fill="#2b2b2b"/>
 <rect x="9" y="6" width="28" height="22" rx="2" fill="#585858"/>
 <rect x="71" y="5" width="30" height="24" rx="2" fill="#585858"/>
 <path stroke="#d2d2d2" stroke-width="1.4" fill="none" d="M16 15h4v4h-4z M26 10h4v4h-4z M26 20h4v4h-4z M20 17h3 M26 12h-3v10h3 M44 10v14h14 M47 20l4-5 3 2 4-6 M79 11h14v12H79z M84 11v12"/>
-<rect x="107" y="4" width="64" height="26" rx="3" fill="#2b2b2b"/>
-<rect x="139" y="6" width="30" height="22" rx="2" fill="#585858"/>
-<path stroke="#d2d2d2" stroke-width="1.5" fill="none" stroke-linejoin="round" stroke-linecap="round" d="M116 17Q124 6 132 17Q124 28 116 17Z M126.5 17a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0 M151 10h6 M152 10v5l-5 9h14l-5-9V10 M150 19h8 M183 10l-4 4 4 4 M179 14h9a5 5 0 0 1 0 10h-5"/>
+<rect x="107" y="4" width="140" height="26" rx="3" fill="#2b2b2b"/>
+<text x="135" y="21" font-size="11.5" fill="#d2d2d2" text-anchor="middle">View</text>
+<rect x="162" y="6" width="83" height="22" rx="2" fill="#585858"/>
+<text x="203" y="21" font-size="11.5" fill="#ffffff" font-weight="700" text-anchor="middle">Simulation</text>
+<path stroke="#d2d2d2" stroke-width="1.5" fill="none" stroke-linejoin="round" stroke-linecap="round" d="M263 10l-4 4 4 4 M259 14h9a5 5 0 0 1 0 10h-5"/>
 <text x="515" y="21" font-size="11.5" fill="#d2d2d2" font-weight="700">ID</text>
 <path stroke="#d2d2d2" stroke-width="1.4" fill="none" d="M552 12h7 M552 17h5 M552 22h3 M563 10v14m-3-3 3 3 3-3 M583 11v12 M597 11v12 M586 17h8m-3-3 3 3-3 3 M615 10h5v5h-5z M624 10h5v5h-5z M615 19h5v5h-5z M624 19h5v5h-5z"/>
 <text x="645" y="21" font-size="14" fill="#d2d2d2">−</text>
@@ -129,7 +131,7 @@
 <circle cx="785" cy="204.0" r="8" fill="#91c7f5" stroke="#2b2b2b" stroke-width="2"/>
 <text x="785" y="208.0" font-size="12" fill="#232323" font-weight="700" text-anchor="middle">+</text>
 <circle cx="152" cy="64" r="9.5" fill="#ffffff"/><text x="152" y="68" font-size="11.5" fill="#0b1020" font-weight="700" text-anchor="middle">1</text>
-<circle cx="254" cy="8" r="9.5" fill="#ffffff"/><text x="254" y="12" font-size="11.5" fill="#0b1020" font-weight="700" text-anchor="middle">2</text>
+<circle cx="246" cy="8" r="9.5" fill="#ffffff"/><text x="246" y="12" font-size="11.5" fill="#0b1020" font-weight="700" text-anchor="middle">2</text>
 <circle cx="169" cy="165" r="9.5" fill="#ffffff"/><text x="169" y="169" font-size="11.5" fill="#0b1020" font-weight="700" text-anchor="middle">3</text>
 <circle cx="580" cy="190" r="9.5" fill="#ffffff"/><text x="580" y="194" font-size="11.5" fill="#0b1020" font-weight="700" text-anchor="middle">4</text>
 <circle cx="366" cy="100" r="9.5" fill="#ffffff"/><text x="366" y="104" font-size="11.5" fill="#0b1020" font-weight="700" text-anchor="middle">5</text>

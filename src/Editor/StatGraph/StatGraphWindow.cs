@@ -223,8 +223,8 @@ public sealed class StatGraphWindow : EditorWindow
         _root.Q<Button>("nodes").tooltip = $"{text.Nodes} (G)";
         _root.Q<Button>("analysis").tooltip = $"{text.Analysis} (G)";
         _root.Q<Button>("list").tooltip = text.StatsTooltip;
-        _root.Q<Button>("original").tooltip = $"{text.OriginalButton}\n{text.OriginalTooltip}";
-        _root.Q<Button>("simulation").tooltip = $"{text.SimulationButton}\n{text.SimulationTooltip}";
+        SetButton("original", text.ViewButton, text.OriginalTooltip);
+        SetButton("simulation", text.SimulationButton, text.SimulationTooltip);
         _root.Q<Button>("reset").tooltip = text.ResetTitle;
         _root.Q<Button>("order").tooltip = text.OrderTooltip;
         _root.Q<Button>("arrange").tooltip = text.ArrangeButton;
@@ -394,6 +394,7 @@ public sealed class StatGraphWindow : EditorWindow
         {
             _selected = _session.FocusId ?? _session.Positions.Keys.First();
         }
+        _root.EnableInClassList("simulating", _session.IsSimulating);
         Show(_root.Q("reset"), _session.IsSimulating);
         Show(_root.Q("simulation-notice"), !_analyzing && _session.IsSimulating);
         _root.Q("original").EnableInClassList("selected", !_session.IsSimulating);
@@ -552,12 +553,35 @@ public sealed class StatGraphWindow : EditorWindow
             .Select(pair => string.Format(text.DepthTooltipFormat, pair.Value, _session.Definition(pair.Key).Name)));
     }
 
+    private void AddDialog(string title, Action add)
+    {
+        StatGraphText text = StatGraphText.Current;
+        Dialog(title, _session.IsSimulating ? text.AddButton : text.AddInSimulationButton, add);
+        if (!_session.IsSimulating)
+        {
+            var notice = new Label(text.SwitchForAddNotice);
+            notice.AddToClassList("switch-notice");
+            _form.Add(notice);
+        }
+    }
+
     internal void AddNode(string id, Vector2 point)
     {
-        _session.PlaceNode(id, point);
-        _selected = id;
-        _search.SetValueWithoutNotify("");
-        Refresh();
+        if (_session.IsSimulating)
+        {
+            Place();
+            return;
+        }
+
+        AddDialog($"{StatGraphText.Current.MenuAddNode} — {_session.Definition(id).Name}", Place);
+
+        void Place()
+        {
+            _session.PlaceNode(id, point);
+            _selected = id;
+            _search.SetValueWithoutNotify("");
+            Refresh();
+        }
     }
 
     internal void NewStat(Vector2 point)
@@ -568,7 +592,7 @@ public sealed class StatGraphWindow : EditorWindow
         List<string> categories = _session.Registry.OrderedKeys.Select(key => _session.Registry.GetDef(key).Category).Distinct().ToList();
         var category = new PopupField<string>(text.FieldCategory, categories, 0, _session.CategoryName, _session.CategoryName);
         var initial = new DoubleField(text.FieldBaseValue);
-        Dialog(text.AddTempStatTitle, text.AddButton, () =>
+        AddDialog(text.AddTempStatTitle, () =>
         {
             StatGraphText active = StatGraphText.Current;
             string displayName = nameField.value.Trim();
@@ -581,7 +605,7 @@ public sealed class StatGraphWindow : EditorWindow
             {
                 throw new InvalidDataException(active.ErrorInvalidId);
             }
-            if (_session.Registry.TryGetKey(key, out _))
+            if (_session.Preview.Registry.TryGetKey(key, out _))
             {
                 throw new InvalidDataException(string.Format(active.ErrorDuplicateIdFormat, key));
             }

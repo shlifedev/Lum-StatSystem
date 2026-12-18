@@ -45,6 +45,11 @@ jobs:
         run: |
           dotnet publish dotnet/Lumera.Stats.Playground -c Release -o "$RUNNER_TEMP/playground"
           cp -R "$RUNNER_TEMP/playground/wwwroot" docs/dist/demo
+          # Keep the CSS, JS modules and WebAssembly loader on the same deployment.
+          cd docs/dist/demo
+          sed -i "s|./graph.css|./graph.css?v=$GITHUB_SHA|; s|./graph.mjs|./graph.mjs?v=$GITHUB_SHA|" index.html
+          sed -i "s|./main.mjs|./main.mjs?v=$GITHUB_SHA|" graph.mjs
+          sed -i "s|./_framework/dotnet.js|./_framework/dotnet.js?v=$GITHUB_SHA|" main.mjs
 
       - name: Upload Pages site
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

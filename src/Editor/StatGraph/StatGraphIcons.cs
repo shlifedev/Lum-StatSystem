@@ -45,25 +45,6 @@ internal static class StatGraphIcons
                 Line(9, 7, 12, 9);
                 Line(12, 9, 16, 3);
                 break;
-            case "original":
-                pen.BeginPath();
-                pen.MoveTo(origin + new Vector2(1, 9));
-                pen.BezierCurveTo(origin + new Vector2(6, 1.5f), origin + new Vector2(12, 1.5f), origin + new Vector2(17, 9));
-                pen.BezierCurveTo(origin + new Vector2(12, 16.5f), origin + new Vector2(6, 16.5f), origin + new Vector2(1, 9));
-                pen.Stroke();
-                pen.BeginPath();
-                pen.Arc(origin + new Vector2(9, 9), 2.5f, 0, 360);
-                pen.Stroke();
-                break;
-            case "simulation":
-                Line(6, 2, 12, 2);
-                Line(7, 2, 7, 7);
-                Line(11, 2, 11, 7);
-                Line(7, 7, 2, 16);
-                Line(11, 7, 16, 16);
-                Line(2, 16, 16, 16);
-                Line(5, 11, 13, 11);
-                break;
             case "reset":
                 Line(6, 2, 2, 6);
                 Line(2, 6, 6, 10);

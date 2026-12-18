@@ -8,8 +8,8 @@
             </ui:VisualElement>
             <ui:Button name="list" class="tool icon-only selected" tooltip="Show or hide the stat list" />
             <ui:VisualElement name="mode" class="segment row">
-                <ui:Button name="original" class="tool icon-only" tooltip="View the read-only source. Simulation changes are kept." />
-                <ui:Button name="simulation" class="tool icon-only" tooltip="Try values, stats and links in this window without changing the source." />
+                <ui:Button name="original" text="View" class="tool" tooltip="View the read-only source. Simulation changes are kept." />
+                <ui:Button name="simulation" text="Simulation" class="tool" tooltip="Try values, stats and links in this window without changing the source." />
             </ui:VisualElement>
             <ui:Button name="reset" class="tool icon-only" />
             <ui:VisualElement class="spacer" />
