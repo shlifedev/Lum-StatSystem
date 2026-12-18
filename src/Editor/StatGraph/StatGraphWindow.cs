@@ -220,14 +220,14 @@ public sealed class StatGraphWindow : EditorWindow
         _flag.SetLanguage(language);
         _language.tooltip = text.LanguageTooltip;
 
-        SetButton("nodes", text.Nodes, $"{text.Nodes} (G)");
-        SetButton("analysis", text.Analysis, $"{text.Analysis} (G)");
-        SetButton("list", text.StatsButton, text.StatsTooltip);
+        _root.Q<Button>("nodes").tooltip = $"{text.Nodes} (G)";
+        _root.Q<Button>("analysis").tooltip = $"{text.Analysis} (G)";
+        _root.Q<Button>("list").tooltip = text.StatsTooltip;
         SetButton("original", text.OriginalButton, text.OriginalTooltip);
         SetButton("simulation", text.SimulationButton, text.SimulationTooltip);
         _root.Q<Button>("reset").text = text.ResetButton;
-        SetButton("order", text.OrderButton, text.OrderTooltip);
-        SetButton("arrange", text.ArrangeButton, text.ArrangeButton);
+        _root.Q<Button>("order").tooltip = text.OrderTooltip;
+        _root.Q<Button>("arrange").tooltip = text.ArrangeButton;
         _root.Q<Button>("formula-ids").tooltip = text.FormulaIdsTooltip;
         _root.Q<Button>("zoom-out").tooltip = text.ZoomOutTooltip;
         _root.Q<Button>("zoom").tooltip = text.ZoomResetTooltip;
@@ -247,7 +247,7 @@ public sealed class StatGraphWindow : EditorWindow
 
         if (_session == null)
         {
-            SetButton("direction", text.HorizontalButton, text.SwitchToVerticalTooltip);
+            _root.Q<Button>("direction").tooltip = text.SwitchToVerticalTooltip;
         }
     }
 
@@ -317,6 +317,7 @@ public sealed class StatGraphWindow : EditorWindow
             return;
         }
         if (evt.target is VisualElement target && (target is IntegerField || target.GetFirstAncestorOfType<IntegerField>() != null ||
+            target is DoubleField || target.GetFirstAncestorOfType<DoubleField>() != null ||
             target == _search || _search.Contains(target)))
         {
             return;
@@ -399,7 +400,6 @@ public sealed class StatGraphWindow : EditorWindow
         _root.Q("simulation").EnableInClassList("selected", _session.IsSimulating);
         StatGraphText text = StatGraphText.Current;
         Button direction = _root.Q<Button>("direction");
-        direction.text = _session.IsVertical ? text.VerticalButton : text.HorizontalButton;
         direction.tooltip = _session.IsVertical ? text.SwitchToHorizontalTooltip : text.SwitchToVerticalTooltip;
         direction.EnableInClassList("vertical", _session.IsVertical);
         direction.MarkDirtyRepaint();
@@ -418,7 +418,7 @@ public sealed class StatGraphWindow : EditorWindow
         }
     }
 
-    private void Status(string message) => _root.Q<Label>("status").text = message;
+    internal void Status(string message) => _root.Q<Label>("status").text = message;
     internal void ZoomChanged(float scale) => _root.Q<Button>("zoom").text = $"{scale * 100:0}%";
 
     private void RestoreStatus()
@@ -456,9 +456,9 @@ public sealed class StatGraphWindow : EditorWindow
         _root.Q("groups").EnableInClassList("selected", _groups != null);
         list.Clear();
         string query = _search.value.Trim();
-        IEnumerable<StatDef> defs = _session.Registry.OrderedKeys.Select(_session.Registry.GetDef)
+        IEnumerable<StatDef<double>> defs = _session.Registry.OrderedKeys.Select(_session.Registry.GetDef)
             .Where(d => d.Name.Contains(query, StringComparison.OrdinalIgnoreCase) || d.Id.Contains(query, StringComparison.OrdinalIgnoreCase));
-        foreach (IGrouping<string, StatDef> group in defs.GroupBy(d => d.Category))
+        foreach (IGrouping<string, StatDef<double>> group in defs.GroupBy(d => d.Category))
         {
             string category = group.Key;
             string title = _session.CategoryName(category);
@@ -487,9 +487,7 @@ public sealed class StatGraphWindow : EditorWindow
             var open = new Button(() => ShowGroups(_groups?.Expanded == category ? null : category))
             {
                 name = "open-group",
-                text = text.Groups,
-                tooltip = $"{title} · {text.GroupsHint}",
-                enableRichText = false
+                tooltip = $"{title} · {text.GroupsHint}"
             };
             open.AddToClassList("icon-only");
             open.generateVisualContent += StatGraphIcons.Draw;
@@ -499,7 +497,7 @@ public sealed class StatGraphWindow : EditorWindow
             {
                 continue;
             }
-            foreach (StatDef def in group)
+            foreach (StatDef<double> def in group)
             {
                 var row = new Button(() => Browse(def.Id))
                 {
@@ -531,7 +529,7 @@ public sealed class StatGraphWindow : EditorWindow
     {
         StatGraphText text = StatGraphText.Current;
         _selected = id;
-        StatDef def = _session.Definition(id);
+        StatDef<double> def = _session.Definition(id);
         _root.Q<Label>("details").text = string.Format(text.DetailsFormat,
             def.Name, def.Id, def.DefaultValue, def.MinValue, def.MaxValue?.ToString() ?? "∞");
         _canvas.Select(id);
@@ -569,7 +567,7 @@ public sealed class StatGraphWindow : EditorWindow
         var id = new TextField(text.FieldId) { maxLength = 64 };
         List<string> categories = _session.Registry.OrderedKeys.Select(key => _session.Registry.GetDef(key).Category).Distinct().ToList();
         var category = new PopupField<string>(text.FieldCategory, categories, 0, _session.CategoryName, _session.CategoryName);
-        var initial = new IntegerField(text.FieldBaseValue);
+        var initial = new DoubleField(text.FieldBaseValue);
         Dialog(text.AddTempStatTitle, text.AddButton, () =>
         {
             StatGraphText active = StatGraphText.Current;
@@ -587,13 +585,13 @@ public sealed class StatGraphWindow : EditorWindow
             {
                 throw new InvalidDataException(string.Format(active.ErrorDuplicateIdFormat, key));
             }
-            _session.AddStat(new StatDef
+            _session.AddStat(new StatDef<double>
             {
                 Name = displayName,
                 Id = key,
                 Category = category.value,
                 DefaultValue = initial.value,
-                MinValue = int.MinValue,
+                MinValue = _session.Registry.Minimum,
                 MaxValue = null,
                 Order = int.MaxValue
             }, point);
@@ -623,11 +621,11 @@ public sealed class StatGraphWindow : EditorWindow
     {
         StatGraphText text = StatGraphText.Current;
         bool editing = index >= 0;
-        StatScalingRule rule = editing ? _session.GetSimulationRule(index) : default;
-        StatScalingRule? original = editing ? _session.GetOriginalRule(index) : null;
+        GraphRule rule = editing ? _session.GetSimulationRule(index) : default;
+        GraphRule? original = editing ? _session.GetOriginalRule(index) : null;
         string caption = $"{_session.Definition(source).Name} → {_session.Definition(target).Name}";
-        var per = new IntegerField(text.FieldPer) { value = editing ? rule.Per : 1 };
-        var amount = new IntegerField(text.FieldAmount) { value = editing ? rule.Amount : 1 };
+        var per = new DoubleField(text.FieldPer) { value = editing ? rule.Per : 1 };
+        var amount = new DoubleField() { value = editing ? StatGraphSession.DisplayAmount(rule.Op, rule.Amount) : 1 };
         EStatOperation[] operations = Enum.GetValues<EStatOperation>();
         var op = new PopupField<string>(text.FieldOperation, operations.Select(text.OperationName).ToList(),
             editing ? Array.IndexOf(operations, rule.Op) : 0);
@@ -636,7 +634,7 @@ public sealed class StatGraphWindow : EditorWindow
             Source = source,
             Target = target,
             Per = per.value,
-            Amount = amount.value,
+            Amount = StatGraphSession.StoredAmount(operations[op.index], amount.value),
             Op = operations[op.index]
         };
 
@@ -656,7 +654,7 @@ public sealed class StatGraphWindow : EditorWindow
                 SetMode(true);
             }
         }, editing && original == null ? () => DeleteLink(index) : null);
-        if (original is StatScalingRule sourceRule)
+        if (original is GraphRule sourceRule)
         {
             var row = new VisualElement();
             row.AddToClassList("row");
@@ -669,7 +667,7 @@ public sealed class StatGraphWindow : EditorWindow
             row.Add(new Button(() =>
             {
                 per.value = sourceRule.Per;
-                amount.value = sourceRule.Amount;
+                amount.value = StatGraphSession.DisplayAmount(sourceRule.Op, sourceRule.Amount);
                 op.index = Array.IndexOf(operations, sourceRule.Op);
             }) { text = text.UseOriginalButton, tooltip = text.UseOriginalTooltip });
             _form.Add(row);
@@ -689,6 +687,7 @@ public sealed class StatGraphWindow : EditorWindow
         void RefreshExample()
         {
             Link link = ReadLink();
+            amount.label = text.AmountLabel(link.Op);
             help.text = text.OperationHelp(link.Op);
             Show(_root.Q("error"), false);
             _root.Q<Button>("apply").SetEnabled(example.TrySetRule(link));
@@ -710,7 +709,7 @@ public sealed class StatGraphWindow : EditorWindow
         int order = 1;
         foreach (int index in _session.Registry.EvalOrder)
         {
-            StatDef def = _session.Registry.GetDef(_session.Registry.GetKeyAt(index));
+            StatDef<double> def = _session.Registry.GetDef(_session.Registry.GetKeyAt(index));
             _form.Add(new Label($"{order++}.  {def.Name}   ({def.Id})"));
         }
     }

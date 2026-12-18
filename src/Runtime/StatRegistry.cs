@@ -10,22 +10,22 @@ namespace Lumera.Stats;
 /// Registers stat definitions and scaling rules.
 /// Call <c>Freeze</c> to lock evaluation and display order before creating a <c>StatCollection</c>.
 /// </summary>
-public sealed class StatRegistry
+public sealed class StatRegistry<TValue> where TValue : struct, IComparable<TValue>, IFormattable
 {
     // Registration order determines StatKey.Index.
-    private readonly List<StatDef> _defs = new();
+    private readonly List<StatDef<TValue>> _defs = new();
     // IDs use ordinal comparison.
     private readonly Dictionary<string, StatKey> _keyById = new(StringComparer.Ordinal);
     // Keep rules in registration order, including multiple links between the same stats.
-    private readonly List<StatScalingRule> _scalings = new();
-    private readonly List<StatFormula> _formulas = new();
-    private StatFormula?[] _formulaByTarget = [];
+    private readonly List<StatScalingRule<TValue>> _scalings = new();
+    private readonly List<StatFormula<TValue>> _formulas = new();
+    private StatFormula<TValue>?[] _formulaByTarget = [];
 
     // Freeze orders indices so each source is evaluated before its targets.
     private int[] _evalOrder = [];
     private int[][] _targetsBySource = [];
     // Each target index maps to its incoming rules.
-    private StatScalingRule[][] _scalingsByTarget = [];
+    private StatScalingRule<TValue>[][] _scalingsByTarget = [];
     // Display order is independent of evaluation order.
     private IReadOnlyList<StatKey> _orderedKeys = [];
 
@@ -46,7 +46,27 @@ public sealed class StatRegistry
     /// Accepts an optional source comparison for overrides. By default, only application order matters.
     /// </summary>
     public StatRegistry(Comparison<string>? overrideOrder = null)
+        : this(StatEngine<TValue>.Default(), overrideOrder)
     {
+    }
+
+    internal StatEngine<TValue> Engine { get; }
+
+    /// <summary>
+    /// Supplies arithmetic for a custom value type whose working type is the same as its storage type.
+    /// </summary>
+    public static StatRegistry<TValue> Create<TMath>(Comparison<string>? overrideOrder = null)
+        where TMath : struct, IStatMath<TValue> =>
+        new(new StatEngine<TValue, TValue, TMath>(), overrideOrder);
+
+    /// <summary>
+    /// Creates an empty registry using the same arithmetic and override order.
+    /// </summary>
+    public StatRegistry<TValue> CreateMutableEmpty() => new(Engine, OverrideOrder);
+
+    private StatRegistry(StatEngine<TValue> engine, Comparison<string>? overrideOrder)
+    {
+        Engine = engine;
         OverrideOrder = overrideOrder;
         Scalings = _scalings.AsReadOnly();
         Formulas = _formulas.AsReadOnly();
@@ -60,8 +80,8 @@ public sealed class StatRegistry
     /// <summary>
     /// All scaling rules in registration order.
     /// </summary>
-    public IReadOnlyList<StatScalingRule> Scalings { get; }
-    public IReadOnlyList<StatFormula> Formulas { get; }
+    public IReadOnlyList<StatScalingRule<TValue>> Scalings { get; }
+    public IReadOnlyList<StatFormula<TValue>> Formulas { get; }
 
     /// <summary>
     /// Enumerates scaling edges first, then each formula's inputs in argument order.
@@ -70,11 +90,11 @@ public sealed class StatRegistry
     {
         get
         {
-            foreach (StatScalingRule rule in _scalings)
+            foreach (StatScalingRule<TValue> rule in _scalings)
             {
                 yield return (rule.Source, rule.Target);
             }
-            foreach (StatFormula formula in _formulas)
+            foreach (StatFormula<TValue> formula in _formulas)
             {
                 foreach (StatKey input in formula.Inputs)
                 {
@@ -92,7 +112,7 @@ public sealed class StatRegistry
     /// <summary>
     /// Registers a definition and returns its <c>StatKey</c>. The registry must still be mutable.
     /// </summary>
-    public StatKey Register(StatDef def)
+    public StatKey Register(StatDef<TValue> def)
     {
         ThrowIfFrozen();
         ArgumentNullException.ThrowIfNull(def);
@@ -108,7 +128,13 @@ public sealed class StatRegistry
         }
 
         ArgumentNullException.ThrowIfNull(def.Category);
-        if (def.MaxValue.HasValue && def.MaxValue.Value < def.MinValue)
+        if (!Engine.IsFinite(def.DefaultValue) || !Engine.IsFinite(def.MinValue) ||
+            (def.MaxValue is TValue bound && !Engine.IsFinite(bound)))
+        {
+            throw new InvalidDataException($"Stat '{def.Id}' requires finite values.");
+        }
+
+        if (def.MaxValue is TValue max && max.CompareTo(def.MinValue) < 0)
         {
             throw new InvalidDataException($"Stat '{def.Id}' has a MaxValue ({def.MaxValue.Value}) below its MinValue ({def.MinValue}).");
         }
@@ -128,13 +154,13 @@ public sealed class StatRegistry
     /// Applies <c>amount</c> to <c>target</c> for every <c>per</c> units in the final <c>source</c> value.
     /// The step must be positive and the stats must be distinct. Overrides and bounds accept zero.
     /// </summary>
-    public void AddScaling(StatKey source, StatKey target, int per, int amount, EStatOperation op)
+    public void AddScaling(StatKey source, StatKey target, TValue per, TValue amount, EStatOperation op)
     {
         ThrowIfFrozen();
         ValidateKey(source);
         ValidateKey(target);
 
-        if (per <= 0)
+        if (!Engine.IsPositive(per))
         {
             throw new InvalidDataException($"Per must be positive for the link '{_defs[source.Index].Id}' → '{_defs[target.Index].Id}'.");
         }
@@ -144,17 +170,17 @@ public sealed class StatRegistry
             throw new InvalidDataException($"Stat '{_defs[source.Index].Id}' cannot scale itself.");
         }
 
-        if (!StatModifier.IsValid(op, amount))
+        if (!Engine.IsValid(op, amount))
         {
             throw new InvalidDataException($"Invalid scaling operation or amount ({op}, {amount}).");
         }
 
-        if (StatModifier.IsNeutral(op, amount))
+        if (StatEngine<TValue>.IsNeutral(op, amount))
         {
             return;
         }
 
-        _scalings.Add(new StatScalingRule { Source = source, Target = target, Per = per, Amount = amount, Op = op });
+        _scalings.Add(new StatScalingRule<TValue> { Source = source, Target = target, Per = per, Amount = amount, Op = op });
     }
 
     /// <summary>
@@ -162,7 +188,7 @@ public sealed class StatRegistry
     /// The result joins flat bonuses. The graph label defaults to the target's display name.
     /// </summary>
     public void AddFormula(StatKey target, (StatKey First, StatKey Second) inputs,
-        Func<int, int, int> evaluate, string? name = null)
+        Func<TValue, TValue, TValue> evaluate, string? name = null)
     {
         ArgumentNullException.ThrowIfNull(evaluate);
         ReadOnlySpan<StatKey> keys = [inputs.First, inputs.Second];
@@ -173,7 +199,7 @@ public sealed class StatRegistry
     /// Passes three final stat values to the formula in tuple order and adds the result as a flat bonus.
     /// </summary>
     public void AddFormula(StatKey target, (StatKey First, StatKey Second, StatKey Third) inputs,
-        Func<int, int, int, int> evaluate, string? name = null)
+        Func<TValue, TValue, TValue, TValue> evaluate, string? name = null)
     {
         ArgumentNullException.ThrowIfNull(evaluate);
         ReadOnlySpan<StatKey> keys = [inputs.First, inputs.Second, inputs.Third];
@@ -184,7 +210,7 @@ public sealed class StatRegistry
     /// Passes four final stat values to the formula in tuple order and adds the result as a flat bonus.
     /// </summary>
     public void AddFormula(StatKey target, (StatKey First, StatKey Second, StatKey Third, StatKey Fourth) inputs,
-        Func<int, int, int, int, int> evaluate, string? name = null)
+        Func<TValue, TValue, TValue, TValue, TValue> evaluate, string? name = null)
     {
         ArgumentNullException.ThrowIfNull(evaluate);
         ReadOnlySpan<StatKey> keys = [inputs.First, inputs.Second, inputs.Third, inputs.Fourth];
@@ -196,7 +222,7 @@ public sealed class StatRegistry
     /// Use a pure function of the declared final values, in order, including zeros.
     /// </summary>
     public void AddFormula(StatKey target, ReadOnlySpan<StatKey> inputs,
-        Func<ReadOnlySpan<int>, int> evaluate, string? name = null)
+        Func<ReadOnlySpan<TValue>, TValue> evaluate, string? name = null)
     {
         ThrowIfFrozen();
         ValidateKey(target);
@@ -216,7 +242,7 @@ public sealed class StatRegistry
             }
         }
 
-        _formulas.Add(new StatFormula(target, inputs, name, evaluate));
+        _formulas.Add(new StatFormula<TValue>(target, inputs, name, evaluate));
     }
 
     /// <summary>
@@ -234,8 +260,8 @@ public sealed class StatRegistry
         BuildTargetBuckets();
         if (_formulas.Count > 0)
         {
-            _formulaByTarget = new StatFormula?[Count];
-            foreach (StatFormula formula in _formulas)
+            _formulaByTarget = new StatFormula<TValue>?[Count];
+            foreach (StatFormula<TValue> formula in _formulas)
             {
                 _formulaByTarget[formula.Target.Index] = formula;
             }
@@ -274,17 +300,17 @@ public sealed class StatRegistry
     /// <summary>
     /// Returns the definition associated with a key from this registry.
     /// </summary>
-    public StatDef GetDef(StatKey key)
+    public StatDef<TValue> GetDef(StatKey key)
     {
         ValidateKey(key);
         return _defs[key.Index];
     }
 
-    internal StatFormula? GetFormulaAt(int index) => _formulaByTarget.Length == 0 ? null : _formulaByTarget[index];
+    internal StatFormula<TValue>? GetFormulaAt(int index) => _formulaByTarget.Length == 0 ? null : _formulaByTarget[index];
 
-    internal StatDef GetDefAt(int index) => _defs[index];
+    internal StatDef<TValue> GetDefAt(int index) => _defs[index];
 
-    internal StatScalingRule[] GetScalingsForTarget(int targetIndex) => _scalingsByTarget[targetIndex];
+    internal StatScalingRule<TValue>[] GetScalingsForTarget(int targetIndex) => _scalingsByTarget[targetIndex];
 
     internal ReadOnlySpan<int> GetTargetsForSource(int index) => _targetsBySource[index];
 
@@ -305,6 +331,16 @@ public sealed class StatRegistry
             throw new ArgumentException("The stat key does not belong to this registry.", nameof(key));
         }
     }
+
+    /// <summary>
+    /// Checks whether a modifier can be applied with this numeric type.
+    /// </summary>
+    public bool IsValidModifier(EStatOperation op, TValue amount) => Engine.IsValid(op, amount);
+
+    /// <summary>
+    /// Checks whether setting this amount removes the modifier.
+    /// </summary>
+    public bool IsNeutralModifier(EStatOperation op, TValue amount) => StatEngine<TValue>.IsNeutral(op, amount);
 
     private void ThrowIfFrozen()
     {
@@ -398,20 +434,20 @@ public sealed class StatRegistry
     private void BuildTargetBuckets()
     {
         int count = _defs.Count;
-        List<StatScalingRule>[] scalingLists = new List<StatScalingRule>[count];
+        List<StatScalingRule<TValue>>[] scalingLists = new List<StatScalingRule<TValue>>[count];
 
         for (int index = 0; index < _scalings.Count; index++)
         {
-            StatScalingRule rule = _scalings[index];
+            StatScalingRule<TValue> rule = _scalings[index];
             int target = rule.Target.Index;
-            scalingLists[target] ??= new List<StatScalingRule>();
+            scalingLists[target] ??= new List<StatScalingRule<TValue>>();
             scalingLists[target].Add(rule);
         }
 
-        _scalingsByTarget = new StatScalingRule[count][];
+        _scalingsByTarget = new StatScalingRule<TValue>[count][];
         for (int index = 0; index < count; index++)
         {
-            _scalingsByTarget[index] = scalingLists[index]?.ToArray() ?? Array.Empty<StatScalingRule>();
+            _scalingsByTarget[index] = scalingLists[index]?.ToArray() ?? Array.Empty<StatScalingRule<TValue>>();
         }
     }
 

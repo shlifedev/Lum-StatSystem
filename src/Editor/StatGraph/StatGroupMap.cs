@@ -34,7 +34,7 @@ internal sealed class StatGroupMap(string? expanded, Action<string?> openGroup, 
         style.position = Position.Absolute;
         generateVisualContent -= Draw;
         generateVisualContent += Draw;
-        StatRegistry registry = session.Registry;
+        GraphRegistry registry = session.Registry;
         StatGraphText text = StatGraphText.Current;
         ILookup<string, StatKey> members = registry.OrderedKeys.ToLookup(k => registry.GetDef(k).Category);
         string[] categories = members.Select(g => g.Key).ToArray();
@@ -159,7 +159,7 @@ internal sealed class StatGroupMap(string? expanded, Action<string?> openGroup, 
             {
                 foreach (StatKey key in members[category])
                 {
-                    StatDef def = registry.GetDef(key);
+                    StatDef<double> def = registry.GetDef(key);
                     var row = new Button(() => openStat(def.Id))
                     {
                         name = $"member-{def.Id}",

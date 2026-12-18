@@ -13,13 +13,13 @@ using Link = Lumera.Stats.Editor.StatGraphSession.Link;
 
 namespace Lumera.Stats.Playground;
 
-internal sealed record Node(StatDef Def, int Index, int Base, int Value, bool Visible, bool Temporary,
+internal sealed record Node(StatDef<double> Def, int Index, double Base, double Value, bool Visible, bool Temporary,
     int? Depth, string Formula, string Breakdown);
-internal sealed record Edge(string From, string To, string Label, string Value, int Op, int Per, int Amount,
-    string? Original, int OriginalOp, int OriginalPer, int OriginalAmount, int EditOp, int EditPer, int EditAmount);
+internal sealed record Edge(string From, string To, string Label, string Value, int Op, double Per, double Amount,
+    string? Original, int OriginalOp, double OriginalPer, double OriginalAmount, int EditOp, double EditPer, double EditAmount);
 internal sealed record Graph(Node[] Nodes, Edge[] Edges, string[] Order, string? Focus, bool Edited,
-    bool Simulation, bool Incoming, bool Outgoing, int Inputs, int Outputs, string First);
-internal sealed record Labels(StatGraphText Text, string[] Ops, string[] Tips, string[] Sources);
+    bool Simulation, bool Incoming, bool Outgoing, int Inputs, int Outputs, string First, bool Integer);
+internal sealed record Labels(StatGraphText Text, string[] Ops, string[] Tips, string[] AmountLabels, string[] Sources);
 
 [JsonSourceGenerationOptions(GenerationMode = JsonSourceGenerationMode.Serialization)]
 [JsonSerializable(typeof(Graph))]
@@ -44,7 +44,7 @@ public static partial class StatGraph
         StatGraphText.Current = StatGraphText.Create((EStatGraphLanguage)index);
         EStatOperation[] ops = Enum.GetValues<EStatOperation>();
         var labels = new Labels(Text, ops.Select(Text.OperationName).ToArray(), ops.Select(Text.OperationHelp).ToArray(),
-            SOURCES.Select(s => s.Name).ToArray());
+            ops.Select(Text.AmountLabel).ToArray(), SOURCES.Select(s => s.Name).ToArray());
         return JsonSerializer.Serialize(labels, WebJson.Default.Labels);
     }
 
@@ -65,34 +65,33 @@ public static partial class StatGraph
     public static void Reset() => _session.Reset();
 
     [JSExport]
-    public static void SetInput(string id, int value) => _session.SetInput(id, value);
+    public static void SetInput(string id, double value) => _session.SetInput(id, value);
 
     [JSExport]
     public static string Snapshot(string selected, bool ids)
     {
-        StatRegistry registry = _session.Registry;
-        StatCollection values = _session.Preview;
+        GraphRegistry registry = _session.Registry;
+        GraphPreview values = _session.Preview;
         StatTextLabels labels = Text.BreakdownLabels with { ShouldUseStatIds = ids };
         Node[] nodes = registry.OrderedKeys.Select(key =>
         {
-            StatDef def = registry.GetDef(key);
+            StatDef<double> def = registry.GetDef(key);
             string id = def.Id;
-            StatFormula? formula = registry.Formulas.FirstOrDefault(f => f.Target == key);
+            GraphFormula? formula = registry.Formulas.FirstOrDefault(f => f.Target == key);
             string expression = "";
-            int value = def.DefaultValue;
-            int input = def.DefaultValue;
+            double value = def.DefaultValue;
+            double input = def.DefaultValue;
             if (_session.IsSimulating)
             {
-                StatBreakdown detail = values.GetBreakdown(key);
-                input = detail.BaseValue;
-                value = detail.FinalValue;
-                expression = StatText.FormatBreakdown(detail, " · ", labels);
+                input = values.GetBase(key);
+                value = values.Get(key);
+                expression = values.Breakdown(key, labels, out bool formulaOnly);
                 if (formula != null)
                 {
                     string arguments = string.Join(", ", formula.Inputs.Select(k =>
                         ids ? $"{_session.Id(k)}={values.Get(k)}" : values.Get(k).ToString()));
                     string call = $"{formula.Name}({arguments})";
-                    expression = detail.Contributions.Count == 0 && input == 0 && detail.FormulaValue == value
+                    expression = formulaOnly
                         ? $"{call} → {value}" : $"{call} · {expression}";
                 }
             }
@@ -105,22 +104,22 @@ public static partial class StatGraph
             string to = _session.Id(pair.Target);
             if (index >= registry.Scalings.Count)
             {
-                StatFormula f = registry.Formulas.First(item => item.Target == pair.Target);
+                GraphFormula f = registry.Formulas.First(item => item.Target == pair.Target);
                 string argument = _session.IsSimulating ? values.Get(pair.Source).ToString()
                     : $"ƒ {Array.IndexOf(f.Inputs.ToArray(), pair.Source) + 1}";
                 return new Edge(from, to, $"ƒ {f.Name}", argument, -1, 0, 0, null, -1, 0, 0, -1, 0, 0);
             }
-            StatScalingRule rule = registry.Scalings[index];
-            StatScalingRule? original = _session.GetOriginalRule(index);
-            StatScalingRule edit = _session.GetSimulationRule(index);
+            GraphRule rule = registry.Scalings[index];
+            GraphRule? original = _session.GetOriginalRule(index);
+            GraphRule edit = _session.GetSimulationRule(index);
             string amount = Text.OperationName(rule.Op);
             if (_session.IsSimulating)
             {
-                amount = rule.GetAmount(values.Get(rule.Source)) is long a ? StatText.FormatAmount(rule.Op, a, labels) : Text.Inactive;
+                amount = values.GetAmount(rule) is IFormattable a ? StatText.FormatAmount(rule.Op, a, labels) : Text.Inactive;
             }
             return new Edge(from, to, Text.FormatRule(rule), amount, (int)rule.Op, rule.Per, rule.Amount,
                 original.HasValue ? Text.FormatRule(original.Value) : null, (int)(original?.Op ?? default),
-                original?.Per ?? 0, original?.Amount ?? 0, (int)edit.Op, edit.Per, edit.Amount);
+                original?.Per ?? 0, StatGraphSession.DisplayAmount(original?.Op ?? default, original?.Amount ?? 0), (int)edit.Op, edit.Per, StatGraphSession.DisplayAmount(edit.Op, edit.Amount));
         }).ToArray();
         if (!registry.TryGetKey(selected, out _))
         {
@@ -130,12 +129,12 @@ public static partial class StatGraph
         var graph = new Graph(nodes, edges, order, _session.FocusId, _session.HasEdits, _session.IsSimulating,
             _session.IsTracing(selected, Scope.Incoming), _session.IsTracing(selected, Scope.Outgoing),
             _session.GetDistances(selected, Scope.Incoming).Count - 1, _session.GetDistances(selected, Scope.Outgoing).Count - 1,
-            _session.FirstId);
+            _session.FirstId, registry.IsInteger);
         return JsonSerializer.Serialize(graph, WebJson.Default.Graph);
     }
 
     [JSExport]
-    public static int[] Sample(string from, string to, int start, int count, bool original)
+    public static double[] Sample(string from, string to, int start, int count, bool original)
     {
         if (count is < 2 or > 513 || (long)start + count - 1 > int.MaxValue)
         {
@@ -145,11 +144,11 @@ public static partial class StatGraph
     }
 
     [JSExport]
-    public static string Edit(int index, string from, string to, int per, int amount, int operation)
+    public static string Edit(int index, string from, string to, double per, double amount, int operation)
     {
         try
         {
-            _session.ChangeLink(index, new Link { Source = from, Target = to, Per = per, Amount = amount, Op = (EStatOperation)operation });
+            _session.ChangeLink(index, new Link { Source = from, Target = to, Per = per, Amount = StatGraphSession.StoredAmount((EStatOperation)operation, amount), Op = (EStatOperation)operation });
             if (!_session.IsSimulating)
             {
                 Mode(true);
@@ -172,20 +171,15 @@ public static partial class StatGraph
     }
 
     [JSExport]
-    public static string Example(string from, string to, int per, int amount, int operation, int input, int basis)
+    public static string Example(string from, string to, double per, double amount, int operation, double input, double basis)
     {
         try
         {
-            var r = new StatRegistry();
-            StatKey a = r.Register(_session.Definition(from));
-            StatKey b = r.Register(_session.Definition(to));
-            var link = new Link { Source = from, Target = to, Per = per, Amount = amount, Op = (EStatOperation)operation };
-            link.Register(r);
-            r.Freeze();
-            var sample = new StatCollection(r);
-            sample.SetBase(a, input);
-            sample.SetBase(b, basis);
-            (string steps, string result) = Text.FormatExample(sample);
+            var link = new Link { Source = from, Target = to, Per = per, Amount = StatGraphSession.StoredAmount((EStatOperation)operation, amount), Op = (EStatOperation)operation };
+            GraphPreview sample = _session.Registry.Example(link);
+            sample.SetBase(sample.Registry.GetKey(from), input);
+            sample.SetBase(sample.Registry.GetKey(to), basis);
+            (string steps, string result) = sample.Example();
             return $"{steps}\n{result}";
         }
         catch (Exception error)
@@ -195,7 +189,7 @@ public static partial class StatGraph
     }
 
     [JSExport]
-    public static string AddStat(string id, string name, string category, int basis)
+    public static string AddStat(string id, string name, string category, double basis)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
@@ -209,8 +203,8 @@ public static partial class StatGraph
         {
             return string.Format(Text.ErrorDuplicateIdFormat, id);
         }
-        _session.AddStat(new StatDef { Id = id, Name = name, Category = category, DefaultValue = basis,
-            MinValue = int.MinValue, Order = int.MaxValue }, default);
+        _session.AddStat(new StatDef<double> { Id = id, Name = name, Category = category, DefaultValue = basis,
+            MinValue = _session.Registry.Minimum, Order = int.MaxValue }, default);
         return "";
     }
 

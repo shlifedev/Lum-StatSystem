@@ -3,7 +3,7 @@ title: 저장과 불러오기
 description: 기본값과 수정자를 스탯 ID로 저장하고 다시 불러오는 방법입니다.
 ---
 
-`StatCollection`이 들고 있는 상태는 기본값과 수정자 두 가지뿐입니다. 최종값은 매번 다시 계산되니 저장할 필요가 없습니다.
+`StatCollection<int>`이 들고 있는 상태는 기본값과 수정자 두 가지뿐입니다. 최종값은 매번 다시 계산되니 저장할 필요가 없습니다.
 
 :::caution[주의]
 `StatKey.Index`가 아니라 스탯 **ID**를 저장하세요. 등록 순서가 바뀌면 인덱스도 달라집니다.
@@ -22,7 +22,7 @@ foreach (StatKey key in registry.OrderedKeys)
 }
 
 var modifiers = new List<SavedModifier>();
-foreach (StatModifier modifier in hero.Modifiers)
+foreach (StatModifier<int> modifier in hero.Modifiers)
 {
     string statId = registry.GetDef(modifier.Stat).Id;
     modifiers.Add(
@@ -35,7 +35,7 @@ foreach (StatModifier modifier in hero.Modifiers)
 ## 불러오기
 
 ```csharp
-var hero = new StatCollection(registry);
+var hero = new StatCollection<int>(registry);
 
 foreach ((string id, int value) in bases)
 {
@@ -45,12 +45,12 @@ foreach ((string id, int value) in bases)
     }
 }
 
-var restored = new List<StatModifier>();
+var restored = new List<StatModifier<int>>();
 foreach (SavedModifier saved in modifiers)
 {
     if (registry.TryGetKey(saved.StatId, out StatKey key))
     {
-        restored.Add(new StatModifier
+        restored.Add(new StatModifier<int>
         {
             Source = saved.Source, Stat = key, Op = saved.Op, Amount = saved.Amount
         });

@@ -29,15 +29,29 @@ internal sealed class StatGraphSession
         internal Vector2? Vertical { get; set; }
     }
 
+    // Link amounts stay in percentage points. Only the Multiply field shows a one-step factor.
+    internal static double DisplayAmount(EStatOperation op, double amount) =>
+        op == EStatOperation.Multiply ? (100 + amount) / 100 : amount;
+
+    internal static double StoredAmount(EStatOperation op, double value)
+    {
+        if (op != EStatOperation.Multiply)
+        {
+            return value;
+        }
+        return Math.Abs(value) < 1e25 ? (double)(((decimal)value - 1) * 100) : value * 100 - 100;
+    }
+
     internal readonly record struct Link
     {
         public required string Source { get; init; }
         public required string Target { get; init; }
-        public required int Per { get; init; }
-        public required int Amount { get; init; }
+        public required double Per { get; init; }
+        public required double Amount { get; init; }
         public required EStatOperation Op { get; init; }
 
-        internal void Register(StatRegistry registry)
+        internal void Register<TValue>(StatRegistry<TValue> registry)
+            where TValue : struct, System.Numerics.INumber<TValue>, System.Numerics.IMinMaxValue<TValue>
         {
             if (Per <= 0)
             {
@@ -50,19 +64,20 @@ internal sealed class StatGraphSession
             }
 
             int count = registry.Scalings.Count;
-            registry.AddScaling(registry.GetKey(Source), registry.GetKey(Target), Per, Amount, Op);
+            registry.AddScaling(registry.GetKey(Source), registry.GetKey(Target), GraphRegistry<TValue>.Number(Per), GraphRegistry<TValue>.Number(Amount), Op);
             if (registry.Scalings.Count == count)
             {
-                throw new System.IO.InvalidDataException(StatGraphText.Current.ErrorNonzeroAmount);
+                throw new System.IO.InvalidDataException(Op == EStatOperation.Multiply
+                    ? StatGraphText.Current.ErrorFactorOne : StatGraphText.Current.ErrorNonzeroAmount);
             }
         }
     }
 
     private readonly StatGraphData _data;
-    private readonly StatRegistry _original;
-    private StatRegistry _simulation;
-    private List<StatDef> _extra = new();
-    private readonly Dictionary<string, int> _inputs = new(StringComparer.Ordinal);
+    private readonly GraphRegistry _original;
+    private GraphRegistry _simulation;
+    private List<StatDef<double>> _extra = new();
+    private readonly Dictionary<string, double> _inputs = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Placement> _layout = new();
     private readonly Dictionary<string, Placement> _simulationLayout = new();
     private readonly Dictionary<string, Placement> _focusLayout = new();
@@ -76,20 +91,15 @@ internal sealed class StatGraphSession
     internal bool IsSimulating { get; private set; }
     internal bool HasEdits { get; private set; }
     internal string? FocusId { get; private set; }
-    internal StatRegistry Registry => IsSimulating ? _simulation : _original;
+    internal GraphRegistry Registry => IsSimulating ? _simulation : _original;
     internal Dictionary<string, Placement> Positions => FocusId != null ? _focusLayout : IsSimulating ? _simulationLayout : _layout;
-    internal StatCollection Preview { get; private set; }
+    internal GraphPreview Preview { get; private set; }
     internal string FirstId => _original.OrderedKeys.Select(key => _original.GetDef(key).Id).First(_layout.ContainsKey);
 
     internal StatGraphSession(StatGraphData data)
     {
         _data = data;
-        _original = data.Registry;
-        if (_original == null || !_original.IsFrozen || _original.Count == 0)
-        {
-            throw new InvalidOperationException(StatGraphText.Current.ErrorRegistryRequired);
-        }
-
+        _original = data.Open();
         _simulation = _original;
         Preview = CreateSample();
         foreach (var rule in _original.Dependencies)
@@ -106,16 +116,16 @@ internal sealed class StatGraphSession
         }
     }
 
-    internal StatScalingRule? GetOriginalRule(int index) =>
+    internal GraphRule? GetOriginalRule(int index) =>
         index < _original.Scalings.Count ? _original.Scalings[index] : null;
 
-    internal StatScalingRule GetSimulationRule(int index) => _simulation.Scalings[index];
+    internal GraphRule GetSimulationRule(int index) => _simulation.Scalings[index];
 
     internal string CategoryName(string id) =>
         _data.CategoryNames?.GetValueOrDefault(id) ?? (id.Length == 0 ? StatGraphText.Current.Uncategorized : id);
 
     internal string Id(StatKey key) => Registry.GetDef(key).Id;
-    internal StatDef Definition(string id) => Registry.GetDef(Registry.GetKey(id));
+    internal StatDef<double> Definition(string id) => Registry.GetDef(Registry.GetKey(id));
     internal bool IsTemporary(string id) => !_original.TryGetKey(id, out _);
 
     // Count each stat once at its shortest distance, even when several rules connect the same pair.
@@ -226,23 +236,35 @@ internal sealed class StatGraphSession
         IsSimulating = enabled;
     }
 
-    internal void SetInput(string id, int value)
+    internal void SetInput(string id, double value)
     {
-        HasEdits = true;
+        StatKey key = _simulation.GetKey(id);
+        double previous = Preview.GetBase(key);
+        Preview.SetBase(key, value);
+        try
+        {
+            // Evaluate before accepting an edit. A formula can overflow even with finite inputs.
+            Preview.Get(key);
+        }
+        catch (Exception error)
+        {
+            Preview.SetBase(key, previous);
+            throw new System.IO.InvalidDataException(error.Message, error);
+        }
         _inputs[id] = value;
-        Preview.SetBase(_simulation.GetKey(id), value);
+        HasEdits = true;
     }
 
-    internal void AddStat(StatDef def, Vector2 point)
+    internal void AddStat(StatDef<double> def, Vector2 point)
     {
-        List<StatDef> definitions = [.. _extra, def];
+        List<StatDef<double>> definitions = [.. _extra, def];
         Commit(definitions, CopyLinks());
         PlaceNode(def.Id, point);
     }
 
     internal void DeleteStat(string id)
     {
-        List<StatDef> definitions = _extra.Where(d => d.Id != id).ToList();
+        List<StatDef<double>> definitions = _extra.Where(d => d.Id != id).ToList();
         List<Link> links = CopyLinks();
         links.RemoveAll(l => l.Source == id || l.Target == id);
         Commit(definitions, links);
@@ -320,31 +342,27 @@ internal sealed class StatGraphSession
         Preview = CreateSample();
     }
 
-    private StatCollection CreateSample()
+    private GraphPreview CreateSample()
     {
         _inputs.Clear();
-        if (_data.BaseValues != null)
+        foreach ((string id, double value) in _data.Inputs)
         {
-            foreach ((string id, int value) in _data.BaseValues)
+            if (_original.TryGetKey(id, out _))
             {
-                if (_original.TryGetKey(id, out _))
-                {
-                    _inputs.Add(id, value);
-                }
+                _inputs.Add(id, value);
             }
         }
-
         return CreatePreview(_original);
     }
 
     // Sweep isolated collections so sampling never writes to the live preview.
-    internal int[] Sample(string source, string target, int start, int count, bool original)
+    internal double[] Sample(string source, string target, int start, int count, bool original)
     {
-        StatRegistry registry = original ? _original : Registry;
-        StatCollection values = CreatePreview(registry);
+        GraphRegistry registry = original ? _original : Registry;
+        GraphPreview values = CreatePreview(registry);
         StatKey input = registry.GetKey(source);
         StatKey output = registry.GetKey(target);
-        int[] series = new int[count];
+        double[] series = new double[count];
         for (int i = 0; i < count; i++)
         {
             values.SetBase(input, start + i);
@@ -353,10 +371,10 @@ internal sealed class StatGraphSession
         return series;
     }
 
-    private StatCollection CreatePreview(StatRegistry registry)
+    private GraphPreview CreatePreview(GraphRegistry registry)
     {
-        var preview = new StatCollection(registry);
-        foreach ((string id, int value) in _inputs)
+        GraphPreview preview = registry.Preview();
+        foreach ((string id, double value) in _inputs)
         {
             if (registry.TryGetKey(id, out StatKey key))
             {
@@ -368,39 +386,19 @@ internal sealed class StatGraphSession
     }
 
     // Keys belong to one registry. Preserve registration order and resolve fresh keys.
-    private void Commit(List<StatDef> definitions, List<Link> links)
+    private void Commit(List<StatDef<double>> definitions, List<Link> links)
     {
-        var candidate = new StatRegistry();
-        for (int index = 0; index < _original.Count; index++)
-        {
-            candidate.Register(_original.GetDef(_original.GetKeyAt(index)));
-        }
-
-        foreach (StatDef def in definitions)
-        {
-            candidate.Register(def);
-        }
-
-        foreach (StatFormula formula in _original.Formulas)
-        {
-            StatKey[] inputs = formula.Inputs.Select(key => candidate.GetKeyAt(key.Index)).ToArray();
-            candidate.AddFormula(candidate.GetKeyAt(formula.Target.Index), inputs, formula.Evaluate, formula.Name);
-        }
-
-        foreach (Link link in links)
-        {
-            link.Register(candidate);
-        }
-
+        GraphRegistry candidate = _original.Rebuild(definitions, links);
+        GraphPreview preview = CreatePreview(candidate);
         try
         {
-            candidate.Freeze();
+            preview.Get(candidate.GetKeyAt(0));
         }
-        catch (System.IO.InvalidDataException error)
+        catch (Exception error)
         {
-            throw new System.IO.InvalidDataException(StatGraphText.Current.FormatCycleError(error.Message), error);
+            throw new System.IO.InvalidDataException(error.Message, error);
         }
-        Preview = CreatePreview(candidate);
+        Preview = preview;
         HasEdits = true;
         _simulation = candidate;
         _extra = definitions;

@@ -6,7 +6,7 @@ description: The seven modifier operations and the fixed order they run in.
 A modifier applies one operation to one stat:
 
 ```csharp
-new StatModifier
+new StatModifier<int>
 {
     Source = "sword",          // who added it
     Stat = atk,                // which stat
@@ -24,13 +24,13 @@ Operations always run in the same order, regardless of when each modifier was ad
 ```csharp
 using static Lumera.Stats.EStatOperation;
 
-var hero = new StatCollection(registry); // atk = 5 + str 10 × 2 = 25
+var hero = new StatCollection<int>(registry); // atk = 5 + str 10 × 2 = 25
 hero.ApplyModifiers(
 [
-    new StatModifier { Source = "sword", Stat = atk, Amount = 15 },
-    new StatModifier { Source = "ring", Stat = atk, Op = Percent, Amount = 25 },
-    new StatModifier { Source = "war-cry", Stat = atk, Op = Percent, Amount = 25 },
-    new StatModifier { Source = "berserk", Stat = atk, Op = Multiply, Amount = 20 },
+    new StatModifier<int> { Source = "sword", Stat = atk, Amount = 15 },
+    new StatModifier<int> { Source = "ring", Stat = atk, Op = Percent, Amount = 25 },
+    new StatModifier<int> { Source = "war-cry", Stat = atk, Op = Percent, Amount = 25 },
+    new StatModifier<int> { Source = "berserk", Stat = atk, Op = Multiply, Amount = 20 },
 ]);
 
 hero.Get(atk); // 72 = (5 + 20 + 15) × 1.50 × 1.2
@@ -52,7 +52,7 @@ hero.Get(atk); // 72 = (5 + 20 + 15) × 1.50 × 1.2
 
 Use negative amounts to reduce a stat: `Flat −3`, `Percent −20` (×0.8), `Multiply −50` (×0.5). Only `Diminishing` rejects them.
 
-Every stat value is an `int`. `Percent`, `Multiply`, and `Diminishing` drop the fractional part at the end of their stage rather than after each modifier.
+An `int` registry truncates toward zero after each of the `Percent`, `Multiply` and `Diminishing` stages. Floating-point registries retain fractions. A `Multiply` amount of `30` in code corresponds to a factor of `1.3` in the graph.
 
 ## Percent or Multiply?
 
@@ -69,9 +69,9 @@ Multiply +50, +50   →  100 × 1.5 × 1.5        = 225
 
 ```csharp
 StatKey agi = registry.Register(
-    new StatDef { Id = "agi", Name = "Agility" });
+    new StatDef<int> { Id = "agi", Name = "Agility" });
 StatKey dodge = registry.Register(
-    new StatDef { Id = "dodge", Name = "Dodge %", DefaultValue = 75 });
+    new StatDef<int> { Id = "dodge", Name = "Dodge %", DefaultValue = 75 });
 // Each point of Agility adds 0.02 to k.
 registry.AddScaling(agi, dodge, per: 1, amount: 2, EStatOperation.Diminishing);
 ```
@@ -87,23 +87,23 @@ If there is no diminishing input at all, this stage is skipped and the value pas
 ```csharp
 hero.ApplyModifiers(
 [
-    new StatModifier { Source = "weaken", Stat = atk, Op = Max, Amount = 50 },
+    new StatModifier<int> { Source = "weaken", Stat = atk, Op = Max, Amount = 50 },
 ]);
 hero.Get(atk); // 50 (72 is capped)
 
 hero.ApplyModifiers(
 [
-    new StatModifier { Source = "polymorph", Stat = atk, Op = Override, Amount = 1 },
+    new StatModifier<int> { Source = "polymorph", Stat = atk, Op = Override, Amount = 1 },
 ]);
 hero.Get(atk); // 1 (ignores everything before Override)
 ```
 
 - `Override` is still clamped by `Min` and `Max`.
-- `Min` and `Max` cannot widen the bounds set on `StatDef`. If `Min` and `Max` conflict, `Max` wins.
-- When multiple `Override` modifiers are active, the last one applied wins. To rank them by source instead, pass a comparison delegate to `StatRegistry` so the higher-ranking source wins.
+- `Min` and `Max` cannot widen the bounds set on `StatDef<int>`. If `Min` and `Max` conflict, `Max` wins.
+- When multiple `Override` modifiers are active, the last one applied wins. To rank them by source instead, pass a comparison delegate to `StatRegistry<int>` so the higher-ranking source wins.
 
 ```csharp
 string[] rank = ["curse", "blessing"]; // later = higher priority
-var registry = new StatRegistry(
+var registry = new StatRegistry<int>(
     (a, b) => Array.IndexOf(rank, a).CompareTo(Array.IndexOf(rank, b)));
 ```

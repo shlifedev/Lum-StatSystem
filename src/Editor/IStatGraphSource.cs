@@ -1,5 +1,8 @@
 #nullable enable
+using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
 
 namespace Lumera.Stats.Editor;
 
@@ -14,11 +17,32 @@ public interface IStatGraphSource
 }
 
 /// <summary>
-/// Provides a frozen registry, optional simulation values by stat ID, and display names by category.
+/// A frozen stat source for Unity and the web. Graph controls use doubles, calculations use the source type.
 /// </summary>
-public readonly record struct StatGraphData
+public abstract class StatGraphData
 {
-    public required StatRegistry Registry { get; init; }
-    public IReadOnlyDictionary<string, int>? BaseValues { get; init; }
+    private protected StatGraphData() { }
     public IReadOnlyDictionary<string, string>? CategoryNames { get; init; }
+    internal abstract GraphRegistry Open();
+    internal abstract IEnumerable<KeyValuePair<string, double>> Inputs { get; }
+}
+
+/// <summary>
+/// Supplies int, float or double stats and optional simulation inputs keyed by stat ID.
+/// </summary>
+public sealed class StatGraphData<TValue> : StatGraphData where TValue : struct, INumber<TValue>, IMinMaxValue<TValue>
+{
+    public required StatRegistry<TValue> Registry { get; init; }
+    public IReadOnlyDictionary<string, TValue>? BaseValues { get; init; }
+    internal override IEnumerable<KeyValuePair<string, double>> Inputs =>
+        BaseValues?.Select(p => KeyValuePair.Create(p.Key, double.CreateChecked(p.Value))) ?? [];
+
+    internal override GraphRegistry Open()
+    {
+        if (Registry == null || !Registry.IsFrozen || Registry.Count == 0)
+        {
+            throw new InvalidOperationException(StatGraphText.Current.ErrorRegistryRequired);
+        }
+        return new GraphRegistry<TValue>(Registry);
+    }
 }

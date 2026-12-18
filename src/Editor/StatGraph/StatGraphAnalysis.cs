@@ -21,8 +21,8 @@ internal sealed class StatGraphAnalysis
     private readonly StatCurvePlot _plot;
     private readonly IntegerField _low;
     private readonly IntegerField _high;
-    private readonly IntegerField _per;
-    private readonly IntegerField _amount;
+    private readonly DoubleField _per;
+    private readonly DoubleField _amount;
     private readonly SliderInt _cursor;
     private readonly Toggle _compare;
     private readonly Button _pair;
@@ -33,8 +33,8 @@ internal sealed class StatGraphAnalysis
     private string _selected = "";
     private bool _gain;
     private bool _settingRange;
-    private int[] _values = [];
-    private int[]? _original;
+    private double[] _values = [];
+    private double[]? _original;
     private bool CanCompare => _session.IsSimulating && !_session.IsTemporary(_link.Source) && !_session.IsTemporary(_link.Target);
 
     internal StatGraphAnalysis(VisualElement view, Action<string, string, int> edit, Action<string> status)
@@ -48,8 +48,8 @@ internal sealed class StatGraphAnalysis
         _rule = view.Q<Button>("rule");
         _low = view.Q<IntegerField>("low");
         _high = view.Q<IntegerField>("high");
-        _per = view.Q<IntegerField>("per");
-        _amount = view.Q<IntegerField>("amount");
+        _per = view.Q<DoubleField>("per");
+        _amount = view.Q<DoubleField>("amount");
         _plot = new StatCurvePlot(view.Q("plot"), index => _cursor.value = _low.value + index);
         _pair.clicked += ChooseLink;
         _rule.clicked += () => _edit(_link.Source, _link.Target, _link.Index);
@@ -63,7 +63,16 @@ internal sealed class StatGraphAnalysis
             }
             if (_session.IsSimulating)
             {
-                _session.SetInput(_link.Source, evt.newValue);
+                try
+                {
+                    _session.SetInput(_link.Source, evt.newValue);
+                }
+                catch (InvalidDataException error)
+                {
+                    _cursor.SetValueWithoutNotify(evt.previousValue);
+                    _status(error.Message);
+                    return;
+                }
             }
             ReadPoint();
         });
@@ -91,7 +100,6 @@ internal sealed class StatGraphAnalysis
         _compare.text = text.Compare;
         Label("range-label", text.InputRange);
         Label("per-label", text.FieldPer);
-        Label("amount-label", text.FieldAmount);
         Label("no-links", text.NoLinks);
         _links.Clear();
         int index = 0;
@@ -143,7 +151,7 @@ internal sealed class StatGraphAnalysis
         _link = _links[index];
         _pair.text = $"{Caption(index)}   ▾";
         _pair.tooltip = $"{_link.Source} → {_link.Target}";
-        int value = _session.Preview.GetBase(_session.Preview.Registry.GetKey(_link.Source));
+        int value = int.CreateSaturating(_session.Preview.GetBase(_session.Preview.Registry.GetKey(_link.Source)));
         if (changed)
         {
             int start = (int)Math.Clamp(value is >= 0 and <= 50 ? 0L : (long)value - 25, int.MinValue, int.MaxValue - 50);
@@ -169,9 +177,10 @@ internal sealed class StatGraphAnalysis
 
     private void UpdateRule()
     {
-        StatScalingRule rule = _session.Registry.Scalings[_link.Index];
+        GraphRule rule = _session.Registry.Scalings[_link.Index];
         _per.SetValueWithoutNotify(rule.Per);
-        _amount.SetValueWithoutNotify(rule.Amount);
+        _amount.SetValueWithoutNotify(StatGraphSession.DisplayAmount(rule.Op, rule.Amount));
+        Label("amount-label", StatGraphText.Current.AmountLabel(rule.Op));
         _rule.text = StatGraphText.Current.FormatRule(rule);
         _rule.tooltip = StatGraphText.Current.OperationName(rule.Op);
     }
@@ -185,7 +194,7 @@ internal sealed class StatGraphAnalysis
                 Source = _link.Source,
                 Target = _link.Target,
                 Per = _per.value,
-                Amount = _amount.value,
+                Amount = StatGraphSession.StoredAmount(_session.Registry.Scalings[_link.Index].Op, _amount.value),
                 Op = _session.Registry.Scalings[_link.Index].Op
             });
             UpdateRule();
@@ -246,7 +255,7 @@ internal sealed class StatGraphAnalysis
         Show("baseline", compare);
         Show("before", compare);
         Show("difference", compare);
-        string originalRule = _session.GetOriginalRule(_link.Index) is StatScalingRule rule
+        string originalRule = _session.GetOriginalRule(_link.Index) is GraphRule rule
             ? text.FormatRule(rule) : "";
         Label("baseline", $"− −  {text.OriginalButton}  {originalRule}");
         Label("current", $"━━  {(_session.IsSimulating ? text.SimulationButton : text.OriginalButton)}  {_rule.text}");
@@ -279,19 +288,19 @@ internal sealed class StatGraphAnalysis
         StatGraphText text = StatGraphText.Current;
         string name = _session.Definition(_link.Source).Name;
         Label("point", _gain ? $"{name}  {value - 1} → {value}" : $"{name}  {value}");
-        long current = _plot.Value(_values, index);
+        double current = _plot.Value(_values, index);
         string mode = _session.IsSimulating ? text.SimulationButton : text.OriginalButton;
         Label("after", $"{mode}  {Format(current)}");
         if (_original != null)
         {
-            long before = _plot.Value(_original, index);
+            double before = _plot.Value(_original, index);
             Label("before", $"{text.OriginalButton}  {Format(before)}");
-            Label("difference", $"{text.Difference}  {current - before:+#;-#;0}");
+            Label("difference", $"{text.Difference}  {current - before:+0.########;-0.########;0}");
         }
         _plot.Select(index);
     }
 
-    private string Format(long value) => _gain ? value.ToString("+#;-#;0") : value.ToString();
+    private string Format(double value) => _gain ? value.ToString("+0.########;-0.########;0") : value.ToString();
     private void Label(string name, string content) => _view.Q<Label>(name).text = content;
     private void Show(string name, bool show) => _view.Q(name).style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
 }

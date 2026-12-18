@@ -14,10 +14,10 @@ If `removeSource` is given, all modifiers from that source are removed before `m
 ## Equip
 
 ```csharp
-var hero = new StatCollection(registry); // atk 25
+var hero = new StatCollection<int>(registry); // atk 25
 hero.ApplyModifiers(
 [
-    new StatModifier { Source = "weapon", Stat = atk, Amount = 15 },
+    new StatModifier<int> { Source = "weapon", Stat = atk, Amount = 15 },
 ]);
 hero.Get(atk); // 40
 ```
@@ -25,7 +25,7 @@ hero.Get(atk); // 40
 ## Add a buff
 
 ```csharp
-var warCry = new StatModifier
+var warCry = new StatModifier<int>
 {
     Source = "war-cry", Stat = atk, Op = EStatOperation.Percent, Amount = 25
 };
@@ -38,10 +38,10 @@ hero.Get(atk); // 50
 Pass the old source as `removeSource` to remove the previous modifiers and apply the new ones in one call.
 
 ```csharp
-StatModifier[] axe =
+StatModifier<int>[] axe =
 [
-    new StatModifier { Source = "weapon", Stat = atk, Amount = 19 },
-    new StatModifier { Source = "weapon", Stat = str, Amount = 2 },
+    new StatModifier<int> { Source = "weapon", Stat = atk, Amount = 19 },
+    new StatModifier<int> { Source = "weapon", Stat = str, Amount = 2 },
 ];
 hero.ApplyModifiers(axe, removeSource: "weapon");
 hero.Get(atk); // 60 = (5 + 12 × 2 + 19) × 1.25
@@ -79,7 +79,7 @@ if (hero.ApplyModifiers(buff))
 int? bonus = hero.GetModifierAmount("weapon", atk, EStatOperation.Flat);
 
 // Every active modifier
-foreach (StatModifier modifier in hero.Modifiers)
+foreach (StatModifier<int> modifier in hero.Modifiers)
 {
     // modifier.Source, modifier.Stat, modifier.Op, modifier.Amount
 }

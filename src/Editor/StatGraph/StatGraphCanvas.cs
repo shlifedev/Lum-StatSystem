@@ -124,7 +124,7 @@ internal sealed class StatGraphCanvas : VisualElement
             bool temporary = false;
             if (index < session.Registry.Scalings.Count)
             {
-                StatScalingRule rule = session.Registry.Scalings[index];
+                GraphRule rule = session.Registry.Scalings[index];
                 temporary = session.GetOriginalRule(index) == null;
                 StatGraphText text = StatGraphText.Current;
                 string ruleText = RuleText(rule);
@@ -138,7 +138,7 @@ internal sealed class StatGraphCanvas : VisualElement
             }
             else
             {
-                StatFormula formula = to.Calculation!;
+                GraphFormula formula = to.Calculation!;
                 label = new Label($"ƒ  {formula.Name}")
                 {
                     enableRichText = false,
@@ -180,11 +180,18 @@ internal sealed class StatGraphCanvas : VisualElement
         }
     }
 
-    internal static string RuleText(StatScalingRule rule) => StatGraphText.Current.FormatRule(rule);
+    internal static string RuleText(GraphRule rule) => StatGraphText.Current.FormatRule(rule);
 
-    private void ChangeValue(string id, int value)
+    private void ChangeValue(string id, double value)
     {
-        _session.SetInput(id, value);
+        try
+        {
+            _session.SetInput(id, value);
+        }
+        catch (System.IO.InvalidDataException error)
+        {
+            _window.Status(error.Message);
+        }
         foreach (StatGraphNode node in _nodes.Values)
         {
             node.Refresh();
@@ -253,7 +260,7 @@ internal sealed class StatGraphCanvas : VisualElement
         evt.menu.AppendSeparator();
         foreach (StatKey key in _session.Registry.OrderedKeys)
         {
-            StatDef def = _session.Registry.GetDef(key);
+            StatDef<double> def = _session.Registry.GetDef(key);
             if (_nodes.ContainsKey(def.Id))
             {
                 continue;
@@ -301,7 +308,7 @@ internal sealed class StatGraphCanvas : VisualElement
     {
         if (evt.button != 0 || _pointer >= 0 || evt.target is not VisualElement target ||
             target is Button || target.GetFirstAncestorOfType<Button>() != null ||
-            target is IntegerField || target.GetFirstAncestorOfType<IntegerField>() != null)
+            target is DoubleField || target.GetFirstAncestorOfType<DoubleField>() != null)
         {
             return;
         }

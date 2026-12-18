@@ -6,7 +6,7 @@
                 <ui:Button name="nodes" class="tool icon-only selected" />
                 <ui:Button name="analysis" class="tool icon-only" />
             </ui:VisualElement>
-            <ui:Button name="list" text="Stats" class="tool icon-only selected" tooltip="Show or hide the stat list" />
+            <ui:Button name="list" class="tool icon-only selected" tooltip="Show or hide the stat list" />
             <ui:VisualElement name="mode" class="segment row">
                 <ui:Button name="original" text="Original" class="tool" tooltip="View the read-only source. Simulation changes are kept." />
                 <ui:Button name="simulation" text="Simulation" class="tool" tooltip="Try values, stats and links in this window without changing the source." />
@@ -15,9 +15,9 @@
             <ui:VisualElement class="spacer" />
             <ui:VisualElement class="row" name="node-tools">
                 <ui:Button name="formula-ids" text="ID" class="tool" />
-                <ui:Button name="order" text="Order" class="tool icon-only" tooltip="Show evaluation order" />
-                <ui:Button name="direction" text="→ Horizontal" class="tool icon-only" />
-                <ui:Button name="arrange" text="Arrange" class="tool icon-only" />
+                <ui:Button name="order" class="tool icon-only" tooltip="Show evaluation order" />
+                <ui:Button name="direction" class="tool icon-only" />
+                <ui:Button name="arrange" class="tool icon-only" />
                 <ui:Button name="zoom-out" text="−" class="tool step" tooltip="Zoom out" />
                 <ui:Button name="zoom" text="100%" class="tool" tooltip="Reset zoom" />
                 <ui:Button name="zoom-in" text="+" class="tool step" tooltip="Zoom in" />
@@ -61,9 +61,9 @@
                     <ui:Button name="pair" enable-rich-text="false" class="tool" />
                     <ui:VisualElement name="coefficient" class="row">
                         <ui:Label name="per-label" />
-                        <ui:IntegerField name="per" is-delayed="true" />
+                        <ui:DoubleField name="per" is-delayed="true" />
                         <ui:Label name="amount-label" />
-                        <ui:IntegerField name="amount" is-delayed="true" />
+                        <ui:DoubleField name="amount" is-delayed="true" />
                     </ui:VisualElement>
                     <ui:Button name="rule" enable-rich-text="false" class="tool" />
                 </ui:VisualElement>

@@ -11,6 +11,7 @@
     <ProjectReference Include="../Lumera.Stats/Lumera.Stats.csproj" />
     <Compile Include="../../src/Editor/IStatGraphSource.cs" Link="Editor/IStatGraphSource.cs" />
     <Compile Include="../../src/Editor/SampleStatGraphSource.cs" Link="Editor/SampleStatGraphSource.cs" />
+    <Compile Include="../../src/Editor/StatGraph/GraphRegistry.cs" Link="Editor/GraphRegistry.cs" />
     <Compile Include="../../src/Editor/StatGraph/StatGraphSession.cs" Link="Editor/StatGraphSession.cs" />
     <Compile Include="../../src/Editor/StatGraph/StatGraphText.cs" Link="Editor/StatGraphText.cs" />
     <SupportedPlatform Include="browser" />

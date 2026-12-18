@@ -43,13 +43,13 @@ The runtime has no Unity dependency, so a server or console tool can build the s
 ```csharp
 using Lumera.Stats;
 
-var registry = new StatRegistry();
+var registry = new StatRegistry<int>();
 StatKey hp = registry.Register(
-    new StatDef { Id = "hp", Name = "Max HP", DefaultValue = 50 });
-// Lock the registry and fix evaluation order before creating a StatCollection.
+    new StatDef<int> { Id = "hp", Name = "Max HP", DefaultValue = 50 });
+// Lock the registry and fix evaluation order before creating a StatCollection<int>.
 registry.Freeze();
 
-int value = new StatCollection(registry).Get(hp); // 50
+int value = new StatCollection<int>(registry).Get(hp); // 50
 ```
 
 ## Optional: Stat Graph window

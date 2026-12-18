@@ -3,20 +3,20 @@ title: 스탯과 연동
 description: StatDef로 스탯을 등록하고 AddScaling으로 연동한 뒤 레지스트리를 동결하는 방법입니다.
 ---
 
-`StatRegistry`에는 스탯 정의와 스탯 사이의 연동 규칙이 들어갑니다. 이어지는 가이드는 모두 아래 레지스트리를 그대로 씁니다.
+`StatRegistry<int>`에는 스탯 정의와 스탯 사이의 연동 규칙이 들어갑니다. 이어지는 가이드는 모두 아래 레지스트리를 그대로 씁니다.
 
 ```csharp
-var registry = new StatRegistry();
+var registry = new StatRegistry<int>();
 StatKey str = registry.Register(
-    new StatDef { Id = "str", Name = "Strength", DefaultValue = 10 });
+    new StatDef<int> { Id = "str", Name = "Strength", DefaultValue = 10 });
 StatKey atk = registry.Register(
-    new StatDef { Id = "atk", Name = "Attack", DefaultValue = 5 });
+    new StatDef<int> { Id = "atk", Name = "Attack", DefaultValue = 5 });
 StatKey vit = registry.Register(
-    new StatDef { Id = "vit", Name = "Vitality", DefaultValue = 10 });
+    new StatDef<int> { Id = "vit", Name = "Vitality", DefaultValue = 10 });
 StatKey hp = registry.Register(
-    new StatDef { Id = "hp", Name = "Max HP", DefaultValue = 50, MinValue = 1 });
+    new StatDef<int> { Id = "hp", Name = "Max HP", DefaultValue = 50, MinValue = 1 });
 StatKey regen = registry.Register(
-    new StatDef { Id = "regen", Name = "HP Regen", DefaultValue = 1 });
+    new StatDef<int> { Id = "regen", Name = "HP Regen", DefaultValue = 1 });
 
 // Attack: Strength 1마다 +2
 registry.AddScaling(str, atk, per: 1, amount: 2, EStatOperation.Flat);
@@ -29,7 +29,7 @@ registry.AddScaling(hp, regen, per: 50, amount: 1, EStatOperation.Flat);
 registry.Freeze();
 ```
 
-기본값 그대로 `StatCollection`을 만들면 아래처럼 계산됩니다.
+기본값 그대로 `StatCollection<int>`을 만들면 아래처럼 계산됩니다.
 
 ![스탯 노드 다섯 개를 보여 주는 다이어그램입니다. Strength 10이 Attack(+2 per 1, 최종값 25)과 Max HP(+5% per 5)로 이어집니다. Vitality 10이 Max HP(+10 per 1, 최종값 165)로 이어집니다. Max HP가 HP Regen(+1 per 50, 최종값 4)으로 이어지며, 번호 배지는 계산 순서 1~5를 나타냅니다.](../../../../assets/diagram-scaling.svg)
 
@@ -39,7 +39,7 @@ registry.Freeze();
 | --- | --- | --- |
 | `Id` | 필수 | 고유 키입니다. 세이브 파일과 데이터 테이블에 이 값을 씁니다. |
 | `Name` | 필수 | 화면에 표시할 이름입니다. |
-| `DefaultValue` | `0` | 새 `StatCollection`이 시작할 때의 기본값입니다. |
+| `DefaultValue` | `0` | 새 `StatCollection<int>`이 시작할 때의 기본값입니다. |
 | `MinValue` | `0` | 최종값의 하한입니다. |
 | `MaxValue` | `null` | 최종값의 상한입니다. `null`이면 상한이 없습니다. |
 | `Category` | `""` | UI에서 스탯을 묶을 때 쓰는 문자열입니다. |
@@ -58,7 +58,7 @@ registry.AddScaling(source, target, per, amount, op);
 `source`가 `per`만큼 채워질 때마다 `target`에 `amount`를 적용합니다.
 
 ```text
-기여량 = amount × (source ÷ per)      // 정수 나눗셈, 나머지는 버림
+기여량 = amount × trunc(source ÷ per)      // 0 방향으로 소수부를 버림
 ```
 
 - `source`는 수정자까지 모두 반영된 `source` 스탯의 **최종값**입니다.
@@ -66,7 +66,7 @@ registry.AddScaling(source, target, per, amount, op);
 - `per`에 못 미치는 나머지는 버립니다. `per: 5`일 때 Strength가 14여도 2단계(`14 ÷ 5 = 2`)만 적용됩니다.
 
 ```csharp
-var hero = new StatCollection(registry);
+var hero = new StatCollection<int>(registry);
 hero.Get(hp);          // 165 = (50 + 100) × 1.10
 hero.Get(regen);       // 4 = 1 + 165 ÷ 50
 
@@ -87,14 +87,14 @@ hero.Get(regen);       // 5 (hp가 바뀌어서 regen도 따라 바뀝니다)
 using System;
 using Lumera.Stats;
 
-var bow = new StatRegistry();
-StatKey arrows = bow.Register(new StatDef { Id = "arrows", Name = "Arrows", DefaultValue = 44 });
-StatKey stamina = bow.Register(new StatDef { Id = "stamina", Name = "Stamina", DefaultValue = 256 });
-StatKey cost = bow.Register(new StatDef { Id = "cost", Name = "Cost per shot", DefaultValue = 9, MinValue = 1 });
-StatKey limit = bow.Register(new StatDef { Id = "limit", Name = "Shot limit", DefaultValue = 36 });
-StatKey damage = bow.Register(new StatDef { Id = "damage", Name = "Damage per hit", DefaultValue = 225 });
-StatKey shots = bow.Register(new StatDef { Id = "shots", Name = "Shots" });
-StatKey volley = bow.Register(new StatDef { Id = "volley", Name = "Volley damage" });
+var bow = new StatRegistry<int>();
+StatKey arrows = bow.Register(new StatDef<int> { Id = "arrows", Name = "Arrows", DefaultValue = 44 });
+StatKey stamina = bow.Register(new StatDef<int> { Id = "stamina", Name = "Stamina", DefaultValue = 256 });
+StatKey cost = bow.Register(new StatDef<int> { Id = "cost", Name = "Cost per shot", DefaultValue = 9, MinValue = 1 });
+StatKey limit = bow.Register(new StatDef<int> { Id = "limit", Name = "Shot limit", DefaultValue = 36 });
+StatKey damage = bow.Register(new StatDef<int> { Id = "damage", Name = "Damage per hit", DefaultValue = 225 });
+StatKey shots = bow.Register(new StatDef<int> { Id = "shots", Name = "Shots" });
+StatKey volley = bow.Register(new StatDef<int> { Id = "volley", Name = "Volley damage" });
 
 bow.AddFormula(shots, (arrows, stamina, cost, limit),
     static (ammo, energy, perShot, cap) => Math.Min(ammo, Math.Min(energy / perShot, cap)));
@@ -102,7 +102,7 @@ bow.AddFormula(volley, (damage, shots),
     static (hit, count) => int.CreateSaturating((long)hit * count));
 
 bow.Freeze();
-var archer = new StatCollection(bow);
+var archer = new StatCollection<int>(bow);
 Console.WriteLine(archer.Get(shots));
 Console.WriteLine(archer.Get(volley));
 ```
@@ -117,7 +117,7 @@ Console.WriteLine(archer.Get(volley));
 
 `Freeze()`는 레지스트리를 읽기 전용으로 잠그고, 영향을 주는 스탯이 대상 스탯보다 먼저 계산되도록 연동 규칙과 수식의 의존 관계를 한 번에 위상 정렬합니다. 위 그림의 번호가 이때 정한 계산 순서입니다. 최초 계산 이후에는 `vit`의 최종값이 바뀌어야 `hp`를 다시 계산합니다. 이때 `hp`의 최종값이 그대로면 변경 전파가 멈추고 `regen`은 캐시된 값을 유지합니다.
 
-- `Freeze` 전에는 `Register`, `AddScaling`, `AddFormula`를 부를 수 있고, `new StatCollection(registry)`를 부르면 예외가 납니다.
+- `Freeze` 전에는 `Register`, `AddScaling`, `AddFormula`를 부를 수 있고, `new StatCollection<int>(registry)`를 부르면 예외가 납니다.
 - `Freeze` 후에는 읽기 전용이 되어 여러 컬렉션에서 같이 쓸 수 있습니다.
 
 연동 규칙이 서로 물려 순환을 만들면 계산 순서를 정할 수 없습니다. 이때 `Freeze`가 예외를 내고 순환 경로를 찍어 줍니다.

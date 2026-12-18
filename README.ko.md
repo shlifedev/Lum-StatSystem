@@ -6,7 +6,9 @@
 
 ## 개요
 
-Lumera StatSystem은 Unity와 .NET에서 쓰는 C# 스탯 라이브러리입니다. 스탯끼리 어떻게 영향을 주는지 `StatRegistry`에 한 번 정해 두고, 캐릭터나 아이템마다 `StatCollection`을 만들어 각자의 기본값과 수정자를 관리합니다.
+Lumera StatSystem은 Unity와 .NET에서 쓰는 C# 스탯 라이브러리입니다. 스탯끼리 어떻게 영향을 주는지 `StatRegistry<TValue>`에 한 번 정해 두고, 캐릭터나 아이템마다 `StatCollection<TValue>`을 만들어 각자의 기본값과 수정자를 관리합니다.
+
+[숫자 타입 선택](https://shlifedev.github.io/Lum-StatSystem/ko/guides/numbers/)에서 정수와 실수로 같은 수식을 계산해 보세요. 한 레지스트리는 `int`, `float`, `double` 중 한 타입을 사용합니다.
 
 위 그래프에서 출력(**Power**)의 기본값은 50입니다. 전지(**Cells**) 하나마다 10을 더하고, 효율(**Efficiency**)이 20이므로 합계에 20%를 더합니다.
 

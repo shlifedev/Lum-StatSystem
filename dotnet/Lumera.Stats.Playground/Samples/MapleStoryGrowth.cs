@@ -14,7 +14,7 @@ internal sealed class Game01MapleStory : GrowthSource
     {
     }
 
-    protected override void Register(StatRegistry registry)
+    protected override void Register(StatRegistry<int> registry)
     {
         const string GROWTH = "성장 · STR 직업";
         StatKey level = Stat(registry, GROWTH, "level", "캐릭터 레벨", 240, 235, 300);

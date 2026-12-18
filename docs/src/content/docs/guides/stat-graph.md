@@ -3,7 +3,7 @@ title: Stat Graph
 description: Enable the optional Unity Editor window, test values in Simulation mode, and connect your own stats.
 ---
 
-Stat Graph is a Unity Editor window that draws a `StatRegistry` as a node graph so you can inspect links and test values without entering Play mode.
+Stat Graph is a Unity Editor window that draws a `StatRegistry<TValue>` as a node graph so you can inspect links and test values without entering Play mode.
 
 [Try the live demo](https://shlifedev.github.io/Lum-StatSystem/demo/?lang=en) to explore the built-in sample and three game examples without installing Unity. Refreshing the page clears your edits.
 
@@ -78,13 +78,13 @@ public sealed class HeroStatsSource : IStatGraphSource
 
     public StatGraphData Load()
     {
-        StatRegistry registry = GameStats.CreateRegistry(); // your setup code, frozen
-        return new StatGraphData
+        StatRegistry<int> registry = GameStats.CreateRegistry(); // your setup code, frozen
+        return new StatGraphData<int>
         {
             Registry = registry,
             // Optional: starting values for Simulation, by stat ID.
             BaseValues = new Dictionary<string, int> { ["str"] = 14 },
-            // Optional: display names for StatDef.Category values.
+            // Optional: display names for StatDef<int>.Category values.
             CategoryNames = new Dictionary<string, string> { ["combat"] = "Combat" },
         };
     }
@@ -107,3 +107,9 @@ Requirements:
 ```
 
 Build the registry with the same code your game runs so the graph stays in sync with your actual rules.
+
+## Fractions and multipliers
+
+**Sample · Power System** uses `double`. In Simulation, set **Efficiency** to 0. Edit **Cells → Power**, choose **Multiply**, set **Per** to `1`, and enter `1.3` as the factor. One cell takes Power from 50 to 65. Two cells give 80. Each step on one link adds 30 percentage points. Separate links multiply together.
+
+**Percent** takes a percentage change. Integer sources require whole base values, steps and stored amounts, so their factors use increments of 0.01. Analysis samples the input in steps of one and retains fractional results.

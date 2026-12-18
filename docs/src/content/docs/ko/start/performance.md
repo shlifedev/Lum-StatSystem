@@ -1,36 +1,29 @@
 ---
 title: 성능
-description: 직접 작성한 C# 스탯 계산 코드와 Lumera StatSystem의 벤치마크 비교입니다.
+description: 제네릭 도입 전후의 정수 성능과 실수형 스탯 측정 결과입니다.
 ---
 
-아래 표는 부분 재계산 도입 전 모든 스탯을 다시 계산하던 버전의 측정값입니다. 현재 버전은 변경의 영향을 받는 스탯 수에 따라 갱신 비용이 달라집니다.
+스탯 5개, 연동 4개, 장비와 버프가 있는 캐릭터를 대상으로 측정했습니다. 첫 열은 제네릭 도입 전 커밋 `7597ee4`의 정수 버전입니다. 각 값은 실행 시간의 평균입니다.
 
-## 벤치마크 결과
-
-RPG 스탯 5종(`str`, `vit`, `atk`, `hp`, `crit`), 연동 규칙 4개(`str → atk`, `str → hp`, `vit → hp`, `atk → crit`), 수정자 4개(`weapon`, `ring`, `war-cry`, `berserk`)로 측정했습니다. 비교 대상(`ConventionalStats`)은 `int` 필드와 더티 플래그 캐시, 하드코딩된 계산 순서를 갖춘 일반적인 직접 구현 C# 클래스입니다. 측정 전 두 구현이 모든 단계에서 같은 최종값을 내는지 검증합니다.
-
-| 작업 | 직접 구현 (C#) | Lumera StatSystem | 차이 | 힙 할당 |
+| 작업 | 이전 int | int | float | double |
 | --- | ---: | ---: | ---: | ---: |
-| 캐시 조회 × 1,000유닛 (스탯 3종, 총 3,000회) | 0.87 µs | 3.22 µs | +2.35 µs | 0 B |
-| `SetBase` 후 재계산 (1유닛) | 23.8 ns | 39.1 ns | +15.3 ns | 0 B |
-| 무기 교체(`ApplyModifiers`) 후 재계산 (1유닛) | 43.7 ns | 67.6 ns | +23.9 ns | 0 B |
-| 1,000유닛 프레임 틱 (5% 장비 교체 + 전체 조회) | 2.69 µs | 7.06 µs | +4.37 µs | 0 B |
+| 1,000유닛 캐시 조회 3,000회 | 3.613 µs | 4.047 µs | 2.813 µs | 3.952 µs |
+| 기본값 변경 후 재계산 | 43.47 ns | 46.04 ns | 35.18 ns | 34.12 ns |
+| 무기 교체 후 재계산 | 65.25 ns | 64.42 ns | 52.91 ns | 52.00 ns |
+| 1,000유닛 프레임 처리, 5% 무기 교체 | 7.179 µs | 7.293 µs | 6.686 µs | 6.892 µs |
 
-*측정 환경: Apple M5 Pro, .NET 10.0.12 (Arm64 RyuJIT), BenchmarkDotNet 0.15.8, Release 빌드 (워밍업 3회, 측정 15회).*
+Apple M5 Pro, .NET 10.0.12 Arm64, BenchmarkDotNet 0.15.8, Release 빌드에서 각 항목을 한 프로세스로 4회 예열한 뒤 9회 측정했습니다. 한 장비에서 측정한 결과이며 Unity 플레이어에서는 달라질 수 있습니다.
 
-60 FPS 게임(프레임당 16.67 ms) 기준으로 유닛 50개의 장비를 교체하고 전체 1,000개 유닛의 전투 스탯을 읽는 데 걸리는 시간은 0.007 ms로, 한 프레임 예산의 약 0.04%에 불과합니다. 하드코딩된 C# 코드와의 차이(4.37 µs)는 실전에서 체감하기 어려운 수준이며, 계산 순서 관리와 의존 관계 추적은 `StatRegistry`가 자동으로 맡아 줍니다.
+## 할당과 재계산
 
-## 성능 차이가 적은 이유
+측정한 모든 항목에서 작업당 관리 힙 할당은 **0 B**였습니다. 초기화, 수정자 목록 확장, `CreatePreview`, `GetBreakdown`, 정수 범위를 넘어 `BigInteger`를 쓰는 경우는 이 측정에 포함하지 않았습니다.
 
-- `Freeze()` 시점에 위상 정렬을 한 번만 수행해 `int[]`(`EvalOrder`)로 고정해 둡니다. 각 스탯에 직접 연결된 대상 목록도 보관합니다.
-- 최초 계산 이후 `SetBase`와 `ApplyModifiers`는 입력이 바뀐 스탯을 표시합니다. 다음 `Get`이나 `GetBreakdown`에서 계산 순서 배열 전체를 한 번 훑으며 표시된 스탯만 계산합니다. 최종값이 달라지면 직접 연결된 대상에 변경을 표시합니다.
-- 중간 계산은 스택 구조체(`SStatCalculation`)와 `Int128` 빠른 경로로 처리하므로 캐시 조회, 기본값 변경, 반복적인 수정자 교체 모두 힙 할당이 0 B입니다.
-- 스탯에 수정자가 처음 붙을 때만 내부 `List<StatModifier>`를 한 번 만들고 이후에는 재사용합니다. 호출마다 할당이 생기는 것은 `CreatePreview`와 `GetBreakdown`뿐이므로 이 둘만 툴팁이나 메뉴에서 쓰면 됩니다.
+`Freeze()`는 계산 순서와 연결된 대상을 기록합니다. 입력을 바꾸면 다음 조회에서 계산 순서를 한 번 훑으며 변경 표시가 있는 스탯만 계산합니다. 최종값이 달라진 경우에만 하위 스탯을 표시합니다.
 
-## 직접 실행해 보기
+## 재현하기
 
-저장소의 `dotnet/Lumera.Stats.Benchmarks/Lumera.Stats.Benchmarks.csproj`에 `ConventionalStats.cs`와 `StatSystemBenchmarks.cs`가 들어 있습니다. `Lum-StatSystem` 루트에서 아래 명령으로 같은 벤치마크를 실행할 수 있습니다.
+패키지 루트에서 실행합니다. 측정 전 정수 버전은 직접 구현한 참조 계산과 기본값, 값 변경, 무기 교체 결과를 비교합니다.
 
 ```bash
-dotnet run --project dotnet/Lumera.Stats.Benchmarks -c Release -- --filter "*"
+dotnet run -c Release --project dotnet/Lumera.Stats.Benchmarks -- --filter "*_Lumera" --warmupCount 4 --iterationCount 9 --launchCount 1
 ```

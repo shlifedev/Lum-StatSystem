@@ -44,6 +44,7 @@ function field(parent, label, value, type = 'number') {
   el('span', l, '', label);
   const f = el(type === 'select' ? 'select' : 'input', l);
   if (type !== 'select') f.type = type;
+  if (type === 'number') f.step = g.Integer ? '1' : 'any';
   f.value = value;
   f.required = true;
   return f;
@@ -140,7 +141,6 @@ function translate() {
   $('empty').textContent = t.NoLinks;
   $('range-title').textContent = t.InputRange;
   $('per-title').textContent = t.FieldPer;
-  $('amount-title').textContent = t.FieldAmount;
 }
 function snapshot() {
   g = JSON.parse(api.Snapshot(selection, ids));
@@ -328,8 +328,12 @@ function positions() {
   return layouts.get(key);
 }
 function inputValue(n, value) {
-  api.SetInput(n.id, int(value));
-  render();
+  try {
+    api.SetInput(n.id, g.Integer ? int(value) : Number(value));
+    render();
+  } catch (error) {
+    $('status').textContent = error.message;
+  }
 }
 function formula(n, parent) {
   if (g.Simulation) {
@@ -352,7 +356,7 @@ function formula(n, parent) {
         ')',
     );
   function term(e) {
-    const s = e.Per === 1 ? label(e) : 'trunc(' + label(e) + ' ÷ ' + e.Per + ')';
+    const s = g.Integer && e.Per === 1 ? label(e) : 'trunc(' + label(e) + ' ÷ ' + e.Per + ')';
     text(e.Op > 1 ? ' · ' : e.Amount < 0 ? ' − ' : ' + ');
     const part =
       e.Op > 1
@@ -402,6 +406,7 @@ function makeNode(n) {
     button(row, '', '−', () => inputValue(n, n.Base - 1));
     const input = el('input', row);
     input.type = 'number';
+    input.step = g.Integer ? '1' : 'any';
     input.value = n.Base;
     input.title = t.SimulationBaseTooltip;
     input.setAttribute('aria-label', n.name + ' · ' + t.Base);
@@ -412,7 +417,13 @@ function makeNode(n) {
         input.blur();
       }
     };
-    input.onchange = () => inputValue(n, input.value);
+    input.onchange = () => {
+      if (!input.reportValidity() || !Number.isFinite(input.valueAsNumber)) {
+        input.value = n.Base;
+        return;
+      }
+      inputValue(n, input.valueAsNumber);
+    };
     button(row, '', '+', () => inputValue(n, n.Base + 1));
   } else if (!derived) {
     const row = el('div', node, 'row');
@@ -926,7 +937,7 @@ function edit(e) {
     caption(e),
     e.index < 0 ? t.LinkInSimulationButton : t.ApplyInSimulationButton,
     () => {
-      const error = api.Edit(e.index, e.From, e.To, int(per.value), int(amount.value), +op.value);
+      const error = api.Edit(e.index, e.From, e.To, per.valueAsNumber, amount.valueAsNumber, +op.value);
       if (error) return error;
       if (!analysis) selection = e.To;
       render(e.index < 0);
@@ -955,8 +966,8 @@ function edit(e) {
     );
   }
   const per = field(fields, t.FieldPer, e.EditPer),
-    amount = field(fields, t.FieldAmount, e.EditAmount);
-  per.min = 1;
+    amount = field(fields, labels.AmountLabels[e.EditOp], e.EditAmount);
+  if (g.Integer) per.min = 1;
   const op = field(fields, t.FieldOperation, '', 'select');
   labels.Ops.forEach((name, i) => op.add(new Option(name, i)));
   op.value = e.EditOp;
@@ -968,16 +979,18 @@ function edit(e) {
     base = field(line, fmt(t.ExampleTargetBaseFormat, to.name), to.Base),
     out = el('output', demo);
   function update() {
+    amount.labels[0].querySelector('span').textContent = labels.AmountLabels[+op.value];
+    amount.step = g.Integer && +op.value !== 2 ? '1' : 'any';
     tip.textContent = labels.Tips[+op.value];
     $('error').textContent = '';
     out.textContent = api.Example(
       e.From,
       e.To,
-      int(per.value),
-      int(amount.value),
+      per.valueAsNumber,
+      amount.valueAsNumber,
       +op.value,
-      int(sample.value),
-      int(base.value),
+      sample.valueAsNumber,
+      base.valueAsNumber,
     );
   }
   fields.oninput = update;
@@ -988,7 +1001,7 @@ function edit(e) {
 function newStat(point) {
   const fields = dialog(t.AddTempStatTitle, t.AddButton, () => {
     const id = key.value.trim(),
-      error = api.AddStat(id, name.value.trim(), cat.value, int(base.value));
+      error = api.AddStat(id, name.value.trim(), cat.value, base.valueAsNumber);
     if (error) return error;
     positions().set(id, { x: point[0], y: point[1] });
     selection = id;
@@ -1208,9 +1221,12 @@ function chart() {
   $('rule').disabled = edge.Op < 0;
   $('rule').textContent = edge.Label;
   $('per').value = edge.Per;
-  $('amount').value = edge.Amount;
+  $('per').step = g.Integer ? '1' : 'any';
+  $('amount').step = g.Integer && edge.Op !== 2 ? '1' : 'any';
+  $('amount').value = edge.EditAmount;
+  $('amount-title').textContent = labels.AmountLabels[edge.Op] ?? '';
   if (!$('low').value) {
-    const start = n.Base >= 0 && n.Base <= 50 ? 0 : clamp(n.Base - 25, -2147483648, 2147483597);
+    const start = n.Base >= 0 && n.Base <= 50 ? 0 : clamp(Math.trunc(n.Base) - 25, -2147483648, 2147483597);
     $('low').value = start;
     $('high').value = start + 50;
     $('cursor').dataset.point = n.Base;
@@ -1260,9 +1276,9 @@ function drawPlot() {
   const label = (xx, yy, text, align = 'middle') => {
     svg('text', plot, { x: xx, y: yy, 'text-anchor': align }).textContent = text;
   };
-  const divisions = Math.min(6, max - min, Math.max(1, Math.floor(height / 40)));
+  const divisions = Math.min(6, Math.max(1, Math.floor(height / 40)));
   for (let i = 0; i <= divisions; i++) {
-    const v = Math.round(min + (i * (max - min)) / divisions);
+    const v = Number((min + (i * (max - min)) / divisions).toPrecision(6));
     line('M' + left + ' ' + y(v) + 'h' + width);
     label(left - 10, y(v) + 4, v, 'end');
   }
@@ -1333,7 +1349,7 @@ $('gain').onclick = () => {
 };
 $('per').onchange = $('amount').onchange = () => {
   const e = edges[pair],
-    error = api.Edit(pair, e.From, e.To, int($('per').value), int($('amount').value), e.Op);
+    error = api.Edit(pair, e.From, e.To, $('per').valueAsNumber, $('amount').valueAsNumber, e.Op);
   render();
   if (error) $('status').textContent = error;
 };

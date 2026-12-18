@@ -3,7 +3,7 @@ title: Save and load
 description: Persist base values and modifiers by stat ID, then rebuild the collection.
 ---
 
-A `StatCollection` holds only two kinds of state: base values and modifiers. Final values are always recalculated, so you never need to save them.
+A `StatCollection<int>` holds only two kinds of state: base values and modifiers. Final values are always recalculated, so you never need to save them.
 
 :::caution
 Save the stat **ID**, not `StatKey.Index`. The index shifts whenever registration order changes.
@@ -22,7 +22,7 @@ foreach (StatKey key in registry.OrderedKeys)
 }
 
 var modifiers = new List<SavedModifier>();
-foreach (StatModifier modifier in hero.Modifiers)
+foreach (StatModifier<int> modifier in hero.Modifiers)
 {
     string statId = registry.GetDef(modifier.Stat).Id;
     modifiers.Add(
@@ -35,7 +35,7 @@ Serialize `bases` and `modifiers` with whatever format your project already uses
 ## Load
 
 ```csharp
-var hero = new StatCollection(registry);
+var hero = new StatCollection<int>(registry);
 
 foreach ((string id, int value) in bases)
 {
@@ -45,12 +45,12 @@ foreach ((string id, int value) in bases)
     }
 }
 
-var restored = new List<StatModifier>();
+var restored = new List<StatModifier<int>>();
 foreach (SavedModifier saved in modifiers)
 {
     if (registry.TryGetKey(saved.StatId, out StatKey key))
     {
-        restored.Add(new StatModifier
+        restored.Add(new StatModifier<int>
         {
             Source = saved.Source, Stat = key, Op = saved.Op, Amount = saved.Amount
         });

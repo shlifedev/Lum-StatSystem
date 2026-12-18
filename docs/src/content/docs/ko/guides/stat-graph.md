@@ -3,7 +3,7 @@ title: Stat Graph
 description: Unity 에디터 창을 켜서 시뮬레이션 모드로 값을 시험하고, 게임 스탯을 연결하는 방법입니다.
 ---
 
-Stat Graph는 `StatRegistry`를 노드 그래프로 그려 주는 Unity 에디터 창입니다. Play 모드에 들어가지 않고도 연동 관계를 보고 값을 바꿔 볼 수 있습니다.
+Stat Graph는 `StatRegistry<TValue>`를 노드 그래프로 그려 주는 Unity 에디터 창입니다. Play 모드에 들어가지 않고도 연동 관계를 보고 값을 바꿔 볼 수 있습니다.
 
 [웹 데모](https://shlifedev.github.io/Lum-StatSystem/demo/?lang=ko)에서 Unity 설치 없이 기본 샘플과 세 가지 게임 예시를 직접 조작해 보세요. 데모에서 변경한 값은 페이지를 새로 열면 초기화됩니다.
 
@@ -78,13 +78,13 @@ public sealed class HeroStatsSource : IStatGraphSource
 
     public StatGraphData Load()
     {
-        StatRegistry registry = GameStats.CreateRegistry(); // 게임용 동결 레지스트리
-        return new StatGraphData
+        StatRegistry<int> registry = GameStats.CreateRegistry(); // 게임용 동결 레지스트리
+        return new StatGraphData<int>
         {
             Registry = registry,
             // 선택: 시뮬레이션의 시작 기본값 (스탯 ID 기준)
             BaseValues = new Dictionary<string, int> { ["str"] = 14 },
-            // 선택: StatDef.Category 값의 표시 이름
+            // 선택: StatDef<int>.Category 값의 표시 이름
             CategoryNames = new Dictionary<string, string> { ["combat"] = "전투" },
         };
     }
@@ -107,3 +107,9 @@ public sealed class HeroStatsSource : IStatGraphSource
 ```
 
 레지스트리는 게임 런타임에서 쓰는 것과 같은 코드로 만드세요. 그래야 그래프가 실제 규칙과 어긋나지 않습니다.
+
+## 소수와 배율 입력
+
+**Sample · Power System**은 `double`을 사용합니다. 시뮬레이션에서 **Efficiency**를 0으로 놓고 **Cells → Power**의 연산을 **배율**로 바꾼 뒤 단위에 `1`, 배율에 `1.3`을 입력해 보세요. Cells가 1이면 Power는 50에서 65로, 2이면 80으로 바뀝니다. 한 링크 안에서는 단위마다 30%씩 더하고, 서로 다른 링크의 배율은 곱합니다.
+
+**백분율**은 증감률을 입력합니다. 정수 그래프에서는 기본값·단위·저장 수치가 정수여야 하므로 배율은 0.01 단위로 입력할 수 있습니다. 분석 그래프는 입력을 1씩 바꾸며 실수 결과를 그대로 보여 줍니다.

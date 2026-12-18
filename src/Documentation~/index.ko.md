@@ -2,13 +2,15 @@
 
 [English](index.md)
 
+레지스트리마다 `int`, `float`, `double` 중 하나를 선택한다. 정의, 수정자, 컬렉션과 `StatGraphData<TValue>`에 같은 타입을 사용한다. 실수형은 각 단계의 소수부를 유지한다.
+
 ## 정의와 인스턴스
 
-`StatRegistry.Register`로 각 `StatDef`를 등록하고, 돌려받은 키로 `AddScaling`을 호출한다. 이름과 ID는 필수다. 분류는 임의 문자열이며 필수 스탯이나 지정된 분류는 없다. 기본값과 하한은 생략하면 0이다. 음수를 허용하려면 `MinValue`를 지정한다.
+`StatRegistry<int>.Register`로 각 `StatDef<int>`를 등록하고, 돌려받은 키로 `AddScaling`을 호출한다. 이름과 ID는 필수다. 분류는 임의 문자열이며 필수 스탯이나 지정된 분류는 없다. 기본값과 하한은 생략하면 0이다. 음수를 허용하려면 `MinValue`를 지정한다.
 
 `Freeze()`는 의존 관계를 위상정렬하고 대상별 연동과 표시 순서를 저장한다. 순환이 있으면 실제 경로를 포함한 `InvalidDataException`이 발생한다. 동결 후에는 정의를 추가할 수 없다. `StatKey`는 생성한 레지스트리에서만 유효하다. 저장할 때는 ID를 사용하고 복원할 때는 `GetKey` 또는 `TryGetKey`로 다시 찾는다.
 
-`StatCollection`은 동결된 레지스트리를 받아 기본값으로 시작한다. 최초 조회에서 모든 스탯을 계산한다. `SetBase`나 `ApplyModifiers`로 입력을 바꾸면 다음 조회에서 위상 정렬 순서를 훑으며 표시된 스탯만 계산한다. 최종값이 달라질 때만 직접 연결된 대상에 변경을 표시한다. 입력이 그대로면 `Get`은 캐시를 읽는다. `GetBreakdown`은 필요할 때 캐시를 먼저 갱신한 뒤 요청한 스탯을 다시 계산해 입력값과 단계별 결과를 기록한다. 화면에는 `StatText.FormatBreakdown(detail, " · ")`을 사용할 수 있다.
+`StatCollection<int>`은 동결된 레지스트리를 받아 기본값으로 시작한다. 최초 조회에서 모든 스탯을 계산한다. `SetBase`나 `ApplyModifiers`로 입력을 바꾸면 다음 조회에서 위상 정렬 순서를 훑으며 표시된 스탯만 계산한다. 최종값이 달라질 때만 직접 연결된 대상에 변경을 표시한다. 입력이 그대로면 `Get`은 캐시를 읽는다. `GetBreakdown`은 필요할 때 캐시를 먼저 갱신한 뒤 요청한 스탯을 다시 계산해 입력값과 단계별 결과를 기록한다. 화면에는 `StatText.FormatBreakdown(detail, " · ")`을 사용할 수 있다.
 
 `StatText.FormatAmount`와 `StatText.FormatBreakdown`은 기본적으로 영어 레이블을 사용한다. 세 번째 인자에 `StatTextLabels`를 전달하면 게임에 맞게 레이블을 바꿀 수 있다. 스탯과 분류의 이름은 프로젝트 데이터에서 가져온다.
 
@@ -33,7 +35,7 @@
 
 같은 출처·스탯·연산은 하나의 수정자다. 같은 값을 다시 설정하면 그대로 유지한다. `Flat`, `Percent`, `Multiply`, `Diminishing`의 0은 해당 수정자를 제거한다. `Override`, `Min`, `Max`의 0은 유효한 값이다. `Diminishing`에 음수는 허용하지 않는다. `GetModifierAmount`는 미등록일 때 `null`을 반환한다.
 
-`ApplyModifiers(changes, removeSource)`는 전체 입력을 검증한 뒤 지정한 출처를 먼저 제거하고 변경을 한 번에 적용한다. 제거만 하려면 첫 인자로 `ReadOnlySpan<StatModifier>.Empty`를 전달한다. `CreatePreview(changes, removeSource)`는 기본값과 수정자 목록을 독립적으로 복사하고 같은 규칙으로 계산한다. 원본에는 영향을 주지 않는다.
+`ApplyModifiers(changes, removeSource)`는 전체 입력을 검증한 뒤 지정한 출처를 먼저 제거하고 변경을 한 번에 적용한다. 제거만 하려면 첫 인자로 `ReadOnlySpan<StatModifier<int>>.Empty`를 전달한다. `CreatePreview(changes, removeSource)`는 기본값과 수정자 목록을 독립적으로 복사하고 같은 규칙으로 계산한다. 원본에는 영향을 주지 않는다.
 
 ## 프로젝트 데이터를 편집기에 연결하기
 
@@ -59,12 +61,12 @@ public sealed class FlightStatsSource : IStatGraphSource
 
     public StatGraphData Load()
     {
-        var registry = new StatRegistry();
-        StatKey mass = registry.Register(new StatDef { Id = "mass", Name = "질량", DefaultValue = 20 });
-        StatKey fuel = registry.Register(new StatDef { Id = "fuel", Name = "연료 소모량", DefaultValue = 2 });
+        var registry = new StatRegistry<int>();
+        StatKey mass = registry.Register(new StatDef<int> { Id = "mass", Name = "질량", DefaultValue = 20 });
+        StatKey fuel = registry.Register(new StatDef<int> { Id = "fuel", Name = "연료 소모량", DefaultValue = 2 });
         registry.AddScaling(mass, fuel, 5, 1, EStatOperation.Flat);
         registry.Freeze();
-        return new StatGraphData { Registry = registry };
+        return new StatGraphData<int> { Registry = registry };
     }
 }
 ```
@@ -76,3 +78,9 @@ public sealed class FlightStatsSource : IStatGraphSource
 - **계산 예시**에서 입력 스탯과 대상 기본값을 바꾸면 이 연결 하나의 계산식이 갱신된다. **시뮬레이션에 적용**을 눌러도 그래프에는 규칙만 반영되며 예시 입력값은 반영되지 않는다.
 - **시뮬레이션**에서 빈 곳을 우클릭해 노드를 추가한다. `+` 포트를 다른 노드로 끌어 임시 연동을 만든다. 계수 버튼을 클릭해 편집하고 우클릭으로 삭제한다.
 - 원본은 읽기 전용이다. 임시 정의를 별도 레지스트리에서 동결할 수 있어야 반영한다. **원본**과 **시뮬레이션**을 오가도 임시 편집은 유지된다. 원본 전환, **새로고침**, **Reset**, 창 닫기, 스크립트 리로드 시 임시 편집이 사라진다.
+
+## 소수와 배율 입력
+
+**Sample · Power System**은 `double`을 사용합니다. 시뮬레이션에서 **Efficiency**를 0으로 놓고 **Cells → Power**의 연산을 **배율**로 바꾼 뒤 단위에 `1`, 배율에 `1.3`을 입력해 보세요. Cells가 1이면 Power는 50에서 65로, 2이면 80으로 바뀝니다. 한 링크 안에서는 단위마다 30%씩 더하고, 서로 다른 링크의 배율은 곱합니다.
+
+**백분율**은 증감률을 입력합니다. 정수 그래프에서는 기본값·단위·저장 수치가 정수여야 하므로 배율은 0.01 단위로 입력할 수 있습니다. 분석 그래프는 입력을 1씩 바꾸며 실수 결과를 그대로 보여 줍니다.

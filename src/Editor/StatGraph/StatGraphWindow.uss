@@ -38,7 +38,6 @@
 .graph .bar .icon-only, .graph #view .icon-only {
     width: 30px;
     padding: 0;
-    color: transparent;
     flex-shrink: 0;
 }
 .graph .bar #list.selected, .graph #formula-ids.selected { background-color: #565656; }
@@ -82,7 +81,7 @@
     -unity-font-style: bold;
 }
 .graph .category .category-name { flex-grow: 1; min-width: 0; }
-.graph .category .icon-only { width: 24px; flex-shrink: 0; color: transparent; padding: 0; }
+.graph .category .icon-only { width: 24px; flex-shrink: 0; padding: 0; }
 .graph .category Button:hover, .graph .category.expanded { background-color: #555555; }
 .graph .entry { height: 26px; -unity-text-align: middle-left; padding: 0 10px; border-radius: 0; }
 .graph #stats .entry { padding-left: 20px; }
@@ -261,7 +260,7 @@
 }
 .graph #analysis-view .legend, .graph #plot { background-color: #252525; }
 .graph #analysis-view .legend { border-bottom-width: 0; }
-.graph #analysis-view .unity-integer-field { width: 64px; flex-shrink: 0; margin: 0 4px; }
+.graph #analysis-view .unity-integer-field, .graph #analysis-view .unity-double-field { width: 64px; flex-shrink: 0; margin: 0 4px; }
 .graph #analysis-view #pair { flex-grow: 1; flex-shrink: 1; min-width: 70px; -unity-text-align: middle-left; -unity-font-style: bold; }
 .graph #analysis-view #rule { background-color: #505050; max-width: 175px; }
 .graph #analysis-view #coefficient { margin: 0 6px; flex-shrink: 0; }
@@ -273,5 +272,3 @@
 .graph #plot Label { position: absolute; font-size: 11px; margin: 0; padding: 0; color: #c6c6c6; height: 17px; -unity-text-align: middle-center; }
 .graph #plot .marker { background-color: #dedede; color: #181818; -unity-font-style: bold; }
 .graph #no-links { flex-grow: 1; -unity-text-align: middle-center; white-space: normal; }
-
-.graph .bar Button.icon-only, .graph #view Button.icon-only.selected { color: transparent; }

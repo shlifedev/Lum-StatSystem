@@ -10,37 +10,35 @@ namespace Lumera.Stats.Editor;
 /// </summary>
 internal sealed class StatLinkExample : VisualElement
 {
-    private readonly StatDef _source;
-    private readonly StatDef _target;
-    private readonly IntegerField _input;
-    private readonly IntegerField _baseValue;
+    private readonly GraphRegistry _registry;
+    private readonly DoubleField _input;
+    private readonly DoubleField _baseValue;
     private readonly Label _steps = new();
     private readonly Label _result = new();
-    private StatCollection? _sample;
+    private GraphPreview? _sample;
 
-    internal StatLinkExample(StatCollection preview, Link link)
+    internal StatLinkExample(GraphPreview preview, Link link)
     {
         StatKey source = preview.Registry.GetKey(link.Source);
         StatKey target = preview.Registry.GetKey(link.Target);
-        _source = preview.Registry.GetDef(source);
-        _target = preview.Registry.GetDef(target);
+        _registry = preview.Registry;
         StatGraphText text = StatGraphText.Current;
         name = "link-example";
         Add(new Label(text.ExampleHeader));
         var inputs = new VisualElement();
         inputs.AddToClassList("row");
         Add(inputs);
-        _input = AddInput(inputs, _source.Name, preview.Get(source));
-        _baseValue = AddInput(inputs, string.Format(text.ExampleTargetBaseFormat, _target.Name), preview.GetBase(target));
+        _input = AddInput(inputs, _registry.GetDef(source).Name, preview.Get(source));
+        _baseValue = AddInput(inputs, string.Format(text.ExampleTargetBaseFormat, _registry.GetDef(target).Name), preview.GetBase(target));
         _steps.name = "example-steps";
         _result.name = "example-result";
         Add(_steps);
         Add(_result);
     }
 
-    private IntegerField AddInput(VisualElement row, string label, int value)
+    private DoubleField AddInput(VisualElement row, string label, double value)
     {
-        var field = new IntegerField(label)
+        var field = new DoubleField(label)
         {
             value = value,
             tooltip = string.Format(StatGraphText.Current.ExampleOnlyTooltipFormat, label)
@@ -53,12 +51,9 @@ internal sealed class StatLinkExample : VisualElement
 
     internal bool TrySetRule(Link link)
     {
-        var registry = new StatRegistry();
-        registry.Register(_source);
-        registry.Register(_target);
         try
         {
-            link.Register(registry);
+            _sample = _registry.Example(link);
         }
         catch (InvalidDataException error)
         {
@@ -68,8 +63,6 @@ internal sealed class StatLinkExample : VisualElement
             return false;
         }
 
-        registry.Freeze();
-        _sample = new StatCollection(registry);
         Recalculate();
         return true;
     }
@@ -81,10 +74,17 @@ internal sealed class StatLinkExample : VisualElement
             return;
         }
 
-        StatGraphText text = StatGraphText.Current;
-        StatScalingRule rule = _sample.Registry.Scalings[0];
-        _sample.SetBase(rule.Source, _input.value);
-        _sample.SetBase(rule.Target, _baseValue.value);
-        (_steps.text, _result.text) = text.FormatExample(_sample);
+        try
+        {
+            GraphRule rule = _sample.Registry.Scalings[0];
+            _sample.SetBase(rule.Source, _input.value);
+            _sample.SetBase(rule.Target, _baseValue.value);
+            (_steps.text, _result.text) = _sample.Example();
+        }
+        catch (System.Exception error) when (error is InvalidDataException or System.ArithmeticException)
+        {
+            _steps.text = error.Message;
+            _result.text = "";
+        }
     }
 }

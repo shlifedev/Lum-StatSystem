@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 namespace Lumera.Stats.Editor;
 
 /// <summary>
-/// Draws the graph controls on an 18-point grid. Each button retains its localized label and tooltip.
+/// Draws the graph controls on an 18-point grid. Icon buttons use localized tooltips without a text overlay.
 /// </summary>
 internal static class StatGraphIcons
 {

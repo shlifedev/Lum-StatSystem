@@ -1,13 +1,15 @@
 ---
 title: Lumera StatSystem
-description: Integer game stats for C# and Unity with stat scaling, modifiers, previews, and breakdowns.
+description: Integer and floating-point game stats for C# and Unity with stat scaling, modifiers, previews, and breakdowns.
 ---
 
 import { CardGrid, LinkCard } from '@astrojs/starlight/components';
 
 As an RPG grows and stats depend on one another, managing calculation order and tracing stat dependencies gets hard fast. `Lumera StatSystem` solves that complexity at the root.
 
-Define your stats and scaling rules once in a `StatRegistry`, then give each character or item a `StatCollection` for its own base values and modifiers.
+Define your stats and scaling rules once in a `StatRegistry<TValue>`, then give each character or item a `StatCollection<TValue>` for its own base values and modifiers.
+
+Choose `int`, `float`, or `double` once per registry. [Compare the same calculation across types](https://shlifedev.github.io/Lum-StatSystem/guides/numbers/).
 
 **[Try the live demo](https://shlifedev.github.io/Lum-StatSystem/demo/?lang=en)**
 
@@ -17,31 +19,31 @@ Define your stats and scaling rules once in a `StatRegistry`, then give each cha
 using Lumera.Stats;
 
 // 1. Define the stats once.
-var registry = new StatRegistry();
+var registry = new StatRegistry<int>();
 StatKey str = registry.Register(
-    new StatDef { Id = "str", Name = "Strength", DefaultValue = 10 });
+    new StatDef<int> { Id = "str", Name = "Strength", DefaultValue = 10 });
 StatKey atk = registry.Register(
-    new StatDef { Id = "atk", Name = "Attack", DefaultValue = 5 });
+    new StatDef<int> { Id = "atk", Name = "Attack", DefaultValue = 5 });
 // atk +2 per str
 registry.AddScaling(str, atk, per: 1, amount: 2, EStatOperation.Flat);
 // Locks the registry, fixes the evaluation order, and rejects cycles.
 registry.Freeze();
 
 // 2. Give each instance its own values.
-var hero = new StatCollection(registry);
+var hero = new StatCollection<int>(registry);
 hero.Get(atk); // 25 = 5 + 10 × 2
 
 // 3. Apply modifiers on top.
 hero.ApplyModifiers(
 [
-    new StatModifier { Source = "sword", Stat = atk, Amount = 15 },
+    new StatModifier<int> { Source = "sword", Stat = atk, Amount = 15 },
 ]);
 hero.Get(atk); // 40
 ```
 
 ## Core features
 
-- Declare scaling rules with `StatRegistry.AddScaling`, and `Freeze()` sorts the evaluation order automatically and rejects cycles.
+- Declare scaling rules with `StatRegistry<TValue>.AddScaling`, and `Freeze()` sorts the evaluation order automatically and rejects cycles.
 - Evaluate seven operations (`Flat`, `Percent`, `Multiply`, `Diminishing`, `Override`, `Min`, `Max`) in a fixed order regardless of when each modifier was added.
 - Add, swap, or remove all modifiers from an item or buff source in one `ApplyModifiers` call.
 - Compare gear swaps without touching live values using `CreatePreview`.

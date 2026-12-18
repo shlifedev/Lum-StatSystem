@@ -25,22 +25,38 @@ public static class StatText
     public static string GetOperationName(EStatOperation op) =>
         Enum.GetName(op) ?? throw new ArgumentOutOfRangeException(nameof(op));
 
-    public static string FormatAmount(EStatOperation op, long amount, StatTextLabels labels = default) => op switch
+    public static string FormatAmount(EStatOperation op, IFormattable amount, StatTextLabels labels = default) => op switch
     {
-        EStatOperation.Flat => $"{amount:+0;-0;0}",
-        EStatOperation.Percent => $"{amount:+0;-0;0}%",
-        EStatOperation.Multiply => $"×{1m + amount / 100m:0.##}",
-        EStatOperation.Diminishing => $"{labels.DiminishingCoefficient ?? "Diminishing k"}={StatModifier.GetDiminishingCoefficient(amount):0.##}",
+        EStatOperation.Flat => Signed(amount),
+        EStatOperation.Percent => Signed(amount) + "%",
+        EStatOperation.Multiply => "×" + Ratio(amount, 1),
+        EStatOperation.Diminishing => $"{labels.DiminishingCoefficient ?? "Diminishing k"}={Ratio(amount, 0)}",
         EStatOperation.Override => $"={amount}",
         EStatOperation.Min => $"{labels.Min ?? "Min"} {amount}",
         EStatOperation.Max => $"{labels.Max ?? "Max"} {amount}",
         _ => throw new ArgumentOutOfRangeException(nameof(op))
     };
 
+    private static string Signed(IFormattable amount)
+    {
+        string text = amount.ToString(null, null);
+        return text.StartsWith(System.Globalization.CultureInfo.CurrentCulture.NumberFormat.NegativeSign, StringComparison.Ordinal) || text == "0"
+            ? text : "+" + text;
+    }
+
+    private static string Ratio(IFormattable amount, int offset) => amount switch
+    {
+        Int128 n => (offset + (decimal)n / 100m).ToString("G29"),
+        int or long or decimal => (offset + Convert.ToDecimal(amount) / 100m).ToString("G29"),
+        float or double => ((offset * 100 + Convert.ToDouble(amount)) / 100).ToString("G15"),
+        _ => $"({offset} + {amount} / 100)"
+    };
+
     /// <summary>
     /// Lists contributions by stage and shows the clamped value when the bounds change the result.
     /// </summary>
-    public static string FormatBreakdown(StatBreakdown breakdown, string separator, StatTextLabels labels = default)
+    public static string FormatBreakdown<TValue>(StatBreakdown<TValue> breakdown, string separator, StatTextLabels labels = default)
+        where TValue : struct, IComparable<TValue>, IFormattable
     {
         var builder = new StringBuilder($"{labels.Base ?? "Base"} {breakdown.BaseValue}");
         AppendStage(EStatOperation.Flat, breakdown.AfterFlat);
@@ -50,17 +66,17 @@ public static class StatText
         AppendStage(EStatOperation.Override, breakdown.OverrideValue ?? 0);
         AppendStage(EStatOperation.Min, breakdown.MinValue);
         AppendStage(EStatOperation.Max, breakdown.MaxValue);
-        if ((breakdown.OverrideValue ?? breakdown.AfterDiminishing) != breakdown.FinalValue)
+        if (breakdown.IsClamped)
         {
             builder.Append($"{separator}{labels.Clamped ?? "Clamped"} → {breakdown.FinalValue}");
         }
 
         return builder.ToString();
 
-        void AppendStage(EStatOperation op, Int128 result)
+        void AppendStage(EStatOperation op, IFormattable result)
         {
             bool found = false;
-            if (op == EStatOperation.Flat && breakdown.FormulaValue is int value)
+            if (op == EStatOperation.Flat && breakdown.FormulaValue is TValue value)
             {
                 builder.Append($"{separator}ƒ {FormatAmount(op, value, labels)}");
                 found = true;

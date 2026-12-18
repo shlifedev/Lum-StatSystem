@@ -12,17 +12,17 @@ internal abstract class GrowthSource(string name) : IStatGraphSource
 
     public StatGraphData Load()
     {
-        var registry = new StatRegistry();
+        var registry = new StatRegistry<int>();
         Register(registry);
         registry.Freeze();
-        return new StatGraphData { Registry = registry };
+        return new StatGraphData<int> { Registry = registry };
     }
 
-    protected abstract void Register(StatRegistry registry);
+    protected abstract void Register(StatRegistry<int> registry);
 
-    protected static StatKey Stat(StatRegistry registry, string category, string id, string name,
+    protected static StatKey Stat(StatRegistry<int> registry, string category, string id, string name,
         int value = 0, int min = 0, int? max = null) =>
-        registry.Register(new StatDef
+        registry.Register(new StatDef<int>
         {
             Id = id,
             Name = name,

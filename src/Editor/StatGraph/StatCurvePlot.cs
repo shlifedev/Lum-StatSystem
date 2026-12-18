@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 namespace Lumera.Stats.Editor;
 
 /// <summary>
-/// Draws exact integer steps or signed first differences on shared axes.
+/// Draws unit samples or signed first differences on shared axes.
 /// </summary>
 internal sealed class StatCurvePlot
 {
@@ -18,14 +18,14 @@ internal sealed class StatCurvePlot
     private readonly Label[] _x = new Label[11];
     private readonly Label[] _y = new Label[7];
     private readonly Label _marker;
-    private int[] _values = [];
-    private int[]? _original;
+    private double[] _values = [];
+    private double[]? _original;
     private int _start;
     private int _index;
     private bool _gain;
-    private long _min;
-    private long _max;
-    private long _tick;
+    private double _min;
+    private double _max;
+    private double _tick;
     private float _left;
     private float _right;
     private float _bottom;
@@ -73,10 +73,10 @@ internal sealed class StatCurvePlot
         return label;
     }
 
-    internal long Value(int[] series, int index) =>
-        _gain ? (long)series[index] - series[index - 1] : series[index];
+    internal double Value(double[] series, int index) =>
+        _gain ? series[index] - series[index - 1] : series[index];
 
-    internal void SetSeries(int start, int[] values, int[]? original, bool gain)
+    internal void SetSeries(int start, double[] values, double[]? original, bool gain)
     {
         _start = start;
         _values = values;
@@ -88,23 +88,23 @@ internal sealed class StatCurvePlot
         {
             Include(original);
         }
-        long range = Math.Max(1, _max - _min);
-        long unit = 1;
-        while (range > 50 * unit)
+        double range = _max - _min;
+        if (range <= 0)
         {
-            unit *= 10;
+            range = Math.Max(1, Math.Abs(_min) * 0.01);
         }
+        double unit = Math.Pow(10, Math.Floor(Math.Log10(Math.Max(double.Epsilon, range / 5))));
         _tick = unit * (range <= 5 * unit ? 1 : range <= 10 * unit ? 2 : range <= 25 * unit ? 5 : 10);
-        _min = (long)Math.Floor((double)_min / _tick) * _tick;
-        _max = Math.Max(_min + _tick, (long)Math.Ceiling((double)_max / _tick) * _tick);
+        _min = Math.Floor(_min / _tick) * _tick;
+        _max = Math.Max(_min + _tick, Math.Ceiling(_max / _tick) * _tick);
         Layout();
     }
 
-    private void Include(int[] series)
+    private void Include(double[] series)
     {
         for (int i = 1; i < series.Length; i++)
         {
-            long value = Value(series, i);
+            double value = Value(series, i);
             _min = Math.Min(_min, value);
             _max = Math.Max(_max, value);
         }
@@ -116,7 +116,7 @@ internal sealed class StatCurvePlot
     }
 
     private float X(int index) => _left + index * Spacing;
-    private float Y(long value) => _bottom - (float)((double)(value - _min) / (_max - _min) * (_bottom - 14));
+    private float Y(double value) => _bottom - (float)((value - _min) / (_max - _min) * (_bottom - 14));
 
     private void Pick(float x)
     {
@@ -138,7 +138,7 @@ internal sealed class StatCurvePlot
         {
             return;
         }
-        _left = Math.Max(43, 15 + 7 * Math.Max(_min.ToString().Length, _max.ToString().Length));
+        _left = Math.Max(43, 15 + 7 * Math.Max(_min.ToString("G6").Length, _max.ToString("G6").Length));
         float width = Math.Max(32, 10 + 7 * Math.Max(_start.ToString().Length, (_start + Steps).ToString().Length));
         _right = _root.contentRect.width - width / 2 - 12;
         _bottom = _root.contentRect.height - 29;
@@ -151,21 +151,21 @@ internal sealed class StatCurvePlot
         }
         for (int i = 0; i < _y.Length; i++)
         {
-            long value = _min + i * _tick;
+            double value = _min + i * _tick;
             Place(_y[i], value <= _max, value, _left / 2, Y(value), _left);
         }
         Place(_marker, true, _start + _index, X(_index), _bottom + 14, width);
         _root.MarkDirtyRepaint();
     }
 
-    private static void Place(Label label, bool visible, long value, float x, float y, float width)
+    private static void Place(Label label, bool visible, double value, float x, float y, float width)
     {
         label.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
         if (!visible)
         {
             return;
         }
-        label.text = value.ToString();
+        label.text = value.ToString("G6");
         label.style.left = x - width / 2;
         label.style.top = y - 8;
         label.style.width = width;
@@ -179,8 +179,9 @@ internal sealed class StatCurvePlot
         }
         Painter2D pen = context.painter2D;
         pen.lineCap = LineCap.Butt;
-        for (long value = _min; value <= _max; value += _tick)
+        for (int i = 0; i < _y.Length && _min + i * _tick <= _max; i++)
         {
+            double value = _min + i * _tick;
             Line(_left, Y(value), _right, Y(value), value == 0 ? Color.gray : GRID, 1);
         }
         Line(X(_index), 7, X(_index), _bottom + 2, Color.gray, 1);
@@ -227,7 +228,7 @@ internal sealed class StatCurvePlot
         }
         Dot(_values, CURRENT);
 
-        void Dot(int[] series, Color color)
+        void Dot(double[] series, Color color)
         {
             pen.BeginPath();
             pen.fillColor = color;

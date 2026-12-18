@@ -8,27 +8,27 @@ description: Compare stats before applying modifiers with CreatePreview, and ins
 `CreatePreview` takes the same arguments as `ApplyModifiers`, but applies them to an independent copy. The original collection stays unchanged.
 
 ```csharp
-var hero = new StatCollection(registry);
+var hero = new StatCollection<int>(registry);
 hero.ApplyModifiers(
 [
-    new StatModifier { Source = "weapon", Stat = atk, Amount = 15 },
+    new StatModifier<int> { Source = "weapon", Stat = atk, Amount = 15 },
 ]);
 hero.Get(atk);    // 40
 
-StatModifier[] axe =
+StatModifier<int>[] axe =
 [
-    new StatModifier { Source = "weapon", Stat = atk, Amount = 19 },
-    new StatModifier { Source = "weapon", Stat = str, Amount = 2 },
+    new StatModifier<int> { Source = "weapon", Stat = atk, Amount = 19 },
+    new StatModifier<int> { Source = "weapon", Stat = str, Amount = 2 },
 ];
 
-StatCollection preview = hero.CreatePreview(axe, removeSource: "weapon");
+StatCollection<int> preview = hero.CreatePreview(axe, removeSource: "weapon");
 preview.Get(atk); // 48
 hero.Get(atk);    // 40 (unchanged)
 ```
 
 ![The hero node shows weapon atk +15, Strength 10, and Attack 40. An arrow labeled CreatePreview points to a dashed preview node with weapon atk +19 and str +2, Strength 12, and Attack 48.](../../../assets/diagram-preview.svg)
 
-Since the preview is a full `StatCollection`, linked stats update too. You can build an item comparison tooltip in one loop:
+Since the preview is a full `StatCollection<int>`, linked stats update too. You can build an item comparison tooltip in one loop:
 
 ```csharp
 foreach (StatKey key in registry.OrderedKeys)
@@ -52,7 +52,7 @@ To preview unequipping an item, pass an empty modifier list: `hero.CreatePreview
 `GetBreakdown` records every scaling rule, modifier, and stage behind a stat's final value.
 
 ```csharp
-StatBreakdown detail = hero.GetBreakdown(atk);
+StatBreakdown<int> detail = hero.GetBreakdown(atk);
 string text = StatText.FormatBreakdown(detail, "\n");
 ```
 
@@ -91,7 +91,7 @@ A breakdown is a snapshot. Later changes to the collection do not update it.
 
 ## Translate the labels
 
-Stat names come from your `StatDef`. You can override the built-in stage labels with `StatTextLabels`:
+Stat names come from your `StatDef<int>`. You can override the built-in stage labels with `StatTextLabels`:
 
 ```csharp
 var labels = new StatTextLabels

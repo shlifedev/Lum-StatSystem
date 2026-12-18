@@ -8,10 +8,10 @@ namespace Lumera.Stats;
 /// </summary>
 public readonly struct StatKey : IEquatable<StatKey>
 {
-    internal StatRegistry Registry { get; }
+    internal object Registry { get; }
     public int Index { get; }
 
-    internal StatKey(StatRegistry registry, int index)
+    internal StatKey(object registry, int index)
     {
         Registry = registry;
         Index = index;

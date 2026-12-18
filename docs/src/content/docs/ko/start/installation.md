@@ -43,13 +43,13 @@ https://github.com/shlifedev/Lum-StatSystem.git?path=/src
 ```csharp
 using Lumera.Stats;
 
-var registry = new StatRegistry();
+var registry = new StatRegistry<int>();
 StatKey hp = registry.Register(
-    new StatDef { Id = "hp", Name = "Max HP", DefaultValue = 50 });
+    new StatDef<int> { Id = "hp", Name = "Max HP", DefaultValue = 50 });
 // 등록을 마치고 계산 순서를 확정합니다. Freeze() 후에 StatCollection을 만듭니다.
 registry.Freeze();
 
-int value = new StatCollection(registry).Get(hp); // 50
+int value = new StatCollection<int>(registry).Get(hp); // 50
 ```
 
 ## 선택: Stat Graph 창

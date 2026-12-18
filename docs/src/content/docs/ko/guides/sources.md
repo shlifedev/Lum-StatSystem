@@ -14,10 +14,10 @@ bool changed = collection.ApplyModifiers(modifiers, removeSource: null);
 ## 장착
 
 ```csharp
-var hero = new StatCollection(registry); // atk 25
+var hero = new StatCollection<int>(registry); // atk 25
 hero.ApplyModifiers(
 [
-    new StatModifier { Source = "weapon", Stat = atk, Amount = 15 },
+    new StatModifier<int> { Source = "weapon", Stat = atk, Amount = 15 },
 ]);
 hero.Get(atk); // 40
 ```
@@ -25,7 +25,7 @@ hero.Get(atk); // 40
 ## 버프 추가
 
 ```csharp
-var warCry = new StatModifier
+var warCry = new StatModifier<int>
 {
     Source = "war-cry", Stat = atk, Op = EStatOperation.Percent, Amount = 25
 };
@@ -38,10 +38,10 @@ hero.Get(atk); // 50
 이전 출처를 `removeSource`로 넘기면 기존 수정자를 빼고 새 수정자를 붙이는 일이 한 번에 끝납니다.
 
 ```csharp
-StatModifier[] axe =
+StatModifier<int>[] axe =
 [
-    new StatModifier { Source = "weapon", Stat = atk, Amount = 19 },
-    new StatModifier { Source = "weapon", Stat = str, Amount = 2 },
+    new StatModifier<int> { Source = "weapon", Stat = atk, Amount = 19 },
+    new StatModifier<int> { Source = "weapon", Stat = str, Amount = 2 },
 ];
 hero.ApplyModifiers(axe, removeSource: "weapon");
 hero.Get(atk); // 60 = (5 + 12 × 2 + 19) × 1.25
@@ -79,7 +79,7 @@ if (hero.ApplyModifiers(buff))
 int? bonus = hero.GetModifierAmount("weapon", atk, EStatOperation.Flat);
 
 // 현재 적용 중인 모든 수정자
-foreach (StatModifier modifier in hero.Modifiers)
+foreach (StatModifier<int> modifier in hero.Modifiers)
 {
     // modifier.Source, modifier.Stat, modifier.Op, modifier.Amount
 }

@@ -10,15 +10,15 @@ internal sealed class SampleStatGraphSource : IStatGraphSource
 
     public StatGraphData Load()
     {
-        var registry = new StatRegistry();
-        StatKey cells = registry.Register(new StatDef { Id = "cells", Name = "Cells", DefaultValue = 4, Category = "Inputs" });
-        StatKey efficiency = registry.Register(new StatDef { Id = "efficiency", Name = "Efficiency", DefaultValue = 20, Category = "Inputs" });
-        StatKey power = registry.Register(new StatDef { Id = "power", Name = "Power", DefaultValue = 50, Category = "Outputs" });
-        StatKey range = registry.Register(new StatDef { Id = "range", Name = "Range", Category = "Outputs" });
+        var registry = new StatRegistry<double>();
+        StatKey cells = registry.Register(new StatDef<double> { Id = "cells", Name = "Cells", DefaultValue = 4, Category = "Inputs" });
+        StatKey efficiency = registry.Register(new StatDef<double> { Id = "efficiency", Name = "Efficiency", DefaultValue = 20, Category = "Inputs" });
+        StatKey power = registry.Register(new StatDef<double> { Id = "power", Name = "Power", DefaultValue = 50, Category = "Outputs" });
+        StatKey range = registry.Register(new StatDef<double> { Id = "range", Name = "Range", Category = "Outputs" });
         registry.AddScaling(cells, power, 1, 10, EStatOperation.Flat);
         registry.AddScaling(efficiency, power, 1, 1, EStatOperation.Percent);
         registry.AddScaling(power, range, 3, 2, EStatOperation.Flat);
         registry.Freeze();
-        return new StatGraphData { Registry = registry };
+        return new StatGraphData<double> { Registry = registry };
     }
 }

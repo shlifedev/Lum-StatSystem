@@ -1,36 +1,29 @@
 ---
 title: Performance
-description: Benchmark comparison between a handwritten C# stat block and Lumera StatSystem.
+description: Integer performance before and after generics, plus float and double measurements.
 ---
 
-The table reports the earlier full-recalculation implementation. With partial recalculation, the cost of an update depends on how many stats it affects.
+Each unit has five stats, four links, equipment and buffs. The first column shows the integer build at commit `7597ee4` before generics. Values are mean times.
 
-## Benchmark results
-
-Both implementations evaluate five RPG stats (`str`, `vit`, `atk`, `hp`, `crit`), four scaling rules (`str → atk`, `str → hp`, `vit → hp`, `atk → crit`), and four active modifiers (`weapon`, `ring`, `war-cry`, `berserk`). The baseline (`ConventionalStats`) is a handwritten C# class with direct `int` fields, a dirty flag, cached values, and hardcoded dependency order. Both implementations are verified to produce identical values before measuring.
-
-| Workload | Handwritten C# | Lumera StatSystem | Difference | Allocated |
+| Workload | Previous int | int | float | double |
 | --- | ---: | ---: | ---: | ---: |
-| Read cached × 1,000 units (3 stats, 3,000 reads) | 0.87 µs | 3.22 µs | +2.35 µs | 0 B |
-| `SetBase` + recalculate (1 unit) | 23.8 ns | 39.1 ns | +15.3 ns | 0 B |
-| Swap weapon (`ApplyModifiers`) + recalculate (1 unit) | 43.7 ns | 67.6 ns | +23.9 ns | 0 B |
-| 1,000-unit frame tick (5% swap + all read) | 2.69 µs | 7.06 µs | +4.37 µs | 0 B |
+| 3,000 cached reads across 1,000 units | 3.613 µs | 4.047 µs | 2.813 µs | 3.952 µs |
+| Change a base value and recalculate | 43.47 ns | 46.04 ns | 35.18 ns | 34.12 ns |
+| Swap a weapon and recalculate | 65.25 ns | 64.42 ns | 52.91 ns | 52.00 ns |
+| Tick 1,000 units, 5% swapping weapons | 7.179 µs | 7.293 µs | 6.686 µs | 6.892 µs |
 
-*Measured with BenchmarkDotNet 0.15.8 on Apple M5 Pro, .NET 10.0.12 (Arm64 RyuJIT), Release build, 15 iterations after 3 warmups.*
+Apple M5 Pro, .NET 10.0.12 Arm64, BenchmarkDotNet 0.15.8, Release build. Each case used one launch, four warmups and nine measurement iterations. Results reflect one machine. Unity player timings can differ.
 
-In a 60 FPS game (16.67 ms per frame), updating 50 units and reading combat stats for all 1,000 units takes 0.007 ms, or about 0.04% of the frame budget. The 4.37 µs gap against hardcoded C# fields is negligible in practice, while `StatRegistry` handles evaluation order and dependency tracking automatically.
+## Allocation and recalculation
 
-## Why overhead stays low
+All measured cases reported **0 B** of managed allocation per operation. Setup, growing modifier lists, `CreatePreview`, `GetBreakdown` and the integer `BigInteger` fallback fall outside these workloads.
 
-- `Freeze()` computes the topological order once and stores it as a flat `int[]` (`EvalOrder`). It also records the direct targets of each stat.
-- After the initial evaluation, `SetBase` and `ApplyModifiers` mark individual stats. The next `Get` or `GetBreakdown` scans the full order once, skips unmarked stats, and marks direct targets only when a final value changes.
-- Intermediate math runs in a stack struct (`SStatCalculation`) on an `Int128` fast path, so cached reads, base updates, and steady-state modifier swaps allocate 0 B.
-- The first modifier added to a stat allocates one internal `List<StatModifier>` and reuses it afterward. Only `CreatePreview` and `GetBreakdown` allocate per call, so keep those in UI tooltips and menus rather than frame loops.
+`Freeze()` records evaluation order and direct targets. After a change, the next read scans the order once and evaluates marked stats. Only a changed final value marks downstream stats.
 
-## Run the benchmark yourself
+## Reproduce the run
 
-The repository includes the BenchmarkDotNet project at `dotnet/Lumera.Stats.Benchmarks/Lumera.Stats.Benchmarks.csproj`, containing `ConventionalStats.cs` and `StatSystemBenchmarks.cs`. Run it from the `Lum-StatSystem` root:
+Run from the package root. Before measurement, the integer benchmark compares initial values, base changes and weapon swaps with a handwritten reference.
 
 ```bash
-dotnet run --project dotnet/Lumera.Stats.Benchmarks -c Release -- --filter "*"
+dotnet run -c Release --project dotnet/Lumera.Stats.Benchmarks -- --filter "*_Lumera" --warmupCount 4 --iterationCount 9 --launchCount 1
 ```

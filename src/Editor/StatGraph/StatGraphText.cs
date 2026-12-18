@@ -67,10 +67,7 @@ internal sealed class StatGraphText
     public required string SimulationButton { get; init; }
     public required string SimulationTooltip { get; init; }
     public required string ResetButton { get; init; }
-    public required string OrderButton { get; init; }
     public required string OrderTooltip { get; init; }
-    public required string HorizontalButton { get; init; }
-    public required string VerticalButton { get; init; }
     public required string SwitchToVerticalTooltip { get; init; }
     public required string SwitchToHorizontalTooltip { get; init; }
     public required string ArrangeButton { get; init; }
@@ -168,6 +165,7 @@ internal sealed class StatGraphText
     public required string UseOriginalTooltip { get; init; }
     public required string FieldPer { get; init; }
     public required string FieldAmount { get; init; }
+    public required string FieldRate { get; init; }
     public required string FieldOperation { get; init; }
     public required string EvaluationOrderTitle { get; init; }
 
@@ -200,6 +198,8 @@ internal sealed class StatGraphText
     public required string ErrorDuplicateIdFormat { get; init; }
     public required string ErrorPerPositive { get; init; }
     public required string ErrorDiminishingNegative { get; init; }
+    public required string ErrorFactorOne { get; init; }
+    public required string ErrorIntegerAmount { get; init; }
     public required string ErrorNonzeroAmount { get; init; }
     public required string ErrorCycleFormat { get; init; }
     public required string ErrorRegistryRequired { get; init; }
@@ -236,6 +236,9 @@ internal sealed class StatGraphText
         _ => StatText.GetOperationName(op)
     };
 
+    internal string AmountLabel(EStatOperation op) =>
+        op == EStatOperation.Multiply ? $"{OpMultiply} (×)" : op == EStatOperation.Percent ? FieldRate : FieldAmount;
+
     internal string OperationHelp(EStatOperation op) => op switch
     {
         EStatOperation.Percent => HelpPercent,
@@ -247,26 +250,27 @@ internal sealed class StatGraphText
         _ => HelpFlat
     };
 
-    internal string FormatRule(StatScalingRule rule) =>
+    internal string FormatRule(GraphRule rule) =>
         string.Format(RulePerFormat, StatText.FormatAmount(rule.Op, rule.Amount, ShortLabels), rule.Per);
 
-    internal (string Steps, string Result) FormatExample(StatCollection sample)
+    internal (string Steps, string Result) FormatExample<TValue>(StatCollection<TValue> sample)
+        where TValue : struct, System.Numerics.INumber<TValue>
     {
-        StatScalingRule rule = sample.Registry.Scalings[0];
-        int input = sample.Get(rule.Source);
-        StatBreakdown result = sample.GetBreakdown(rule.Target);
-        string steps = rule.Per == 1 ? input.ToString() : $"trunc({input} ÷ {rule.Per})";
+        StatScalingRule<TValue> rule = sample.Registry.Scalings[0];
+        TValue input = sample.Get(rule.Source);
+        StatBreakdown<TValue> result = sample.GetBreakdown(rule.Target);
+        string steps = rule.Per == TValue.One && typeof(TValue) == typeof(int) ? input.ToString()! : $"trunc({input} ÷ {rule.Per})";
         if (result.Contributions.Count == 0)
         {
             return ($"{steps}  →  {Inactive}", $"{string.Format(BaseValueFormat, result.BaseValue)}  →  {result.FinalValue}");
         }
 
-        long amount = result.Contributions[0].Amount;
+        System.IFormattable amount = result.Contributions[0].Amount;
         string effect = StatText.FormatAmount(rule.Op, amount, ShortLabels);
-        string unit = rule.Op == EStatOperation.Percent ? "%" : "";
+        string unit = rule.Op is EStatOperation.Percent or EStatOperation.Multiply ? "%" : "";
         string stepsText = $"{steps} × {rule.Amount}{unit}  →  {effect}";
-        string term = amount < 0 ? $"− {-amount}" : $"+ {amount}";
-        int value = result.BaseValue;
+        string term = StatText.FormatAmount(EStatOperation.Flat, amount, ShortLabels);
+        TValue value = result.BaseValue;
         string expression = rule.Op switch
         {
             EStatOperation.Percent => $"{value} × (1 {term}%)",
@@ -277,8 +281,8 @@ internal sealed class StatGraphText
             EStatOperation.Max => $"min({value}, {amount})",
             _ => $"{value} {term}"
         };
-        System.Int128 unbounded = result.OverrideValue ?? result.AfterDiminishing;
-        if (unbounded != result.FinalValue && rule.Op is not (EStatOperation.Min or EStatOperation.Max))
+        System.IFormattable unbounded = result.OverrideValue ?? result.AfterDiminishing;
+        if (result.IsClamped && rule.Op is not (EStatOperation.Min or EStatOperation.Max))
         {
             expression += string.Format(ExampleClampedSuffixFormat, unbounded);
         }
@@ -321,10 +325,7 @@ internal sealed class StatGraphText
         SimulationButton = "Simulation",
         SimulationTooltip = "Try values, stats and links in this window without changing the source.",
         ResetButton = "Reset",
-        OrderButton = "Order",
         OrderTooltip = "Show evaluation order",
-        HorizontalButton = "→ Horizontal",
-        VerticalButton = "↓ Vertical",
         SwitchToVerticalTooltip = "Switch to vertical layout",
         SwitchToHorizontalTooltip = "Switch to horizontal layout",
         ArrangeButton = "Arrange",
@@ -410,6 +411,7 @@ internal sealed class StatGraphText
         UseOriginalTooltip = "Fill in the original rule. Apply to update only this link in Simulation.",
         FieldPer = "Per",
         FieldAmount = "Amount",
+        FieldRate = "Change (%)",
         FieldOperation = "Operation",
         EvaluationOrderTitle = "Evaluation Order",
         OpFlat = "Flat",
@@ -421,7 +423,7 @@ internal sealed class StatGraphText
         OpMax = "Max",
         HelpFlat = "Add the amount for each full step of the source stat.",
         HelpPercent = "Add the percentages, then apply the total to the value after flat bonuses.",
-        HelpMultiply = "Multiply the factors from all links before truncating the result.",
+        HelpMultiply = "Enter a factor per step. 1.3 adds 30% per step (two steps give ×1.6). Separate links multiply together.",
         HelpDiminishing = "Each step adds Amount / 100 to k. Larger values of k bring the result closer to the input.",
         HelpOverride = "Replace the result with the scaled amount before applying bounds.",
         HelpMin = "Use the highest minimum.",
@@ -436,6 +438,8 @@ internal sealed class StatGraphText
         ErrorDuplicateIdFormat = "Stat ID '{0}' is already registered.",
         ErrorPerPositive = "Per must be greater than 0.",
         ErrorDiminishingNegative = "Diminishing amount cannot be negative.",
+        ErrorFactorOne = "A factor of 1 has no effect. Choose a different factor.",
+        ErrorIntegerAmount = "Integer stats require whole numbers. Use steps of 0.01 for a multiplier.",
         ErrorNonzeroAmount = "Enter a nonzero amount for this operation.",
         ErrorCycleFormat = "Scaling rules form a cycle ({0}).",
         ErrorRegistryRequired = "The source must supply a frozen registry with at least one stat."
@@ -465,10 +469,7 @@ internal sealed class StatGraphText
         SimulationButton = "시뮬레이션",
         SimulationTooltip = "원본을 변경하지 않고 이 창에서 값, 스탯, 링크를 시험해 봅니다.",
         ResetButton = "초기화",
-        OrderButton = "순서",
         OrderTooltip = "계산 순서 보기",
-        HorizontalButton = "→ 가로",
-        VerticalButton = "↓ 세로",
         SwitchToVerticalTooltip = "세로 배치로 전환",
         SwitchToHorizontalTooltip = "가로 배치로 전환",
         ArrangeButton = "정렬",
@@ -554,6 +555,7 @@ internal sealed class StatGraphText
         UseOriginalTooltip = "원본 규칙을 채웁니다. 적용하면 시뮬레이션에서 이 링크만 갱신됩니다.",
         FieldPer = "단위",
         FieldAmount = "수치",
+        FieldRate = "증감률 (%)",
         FieldOperation = "연산",
         EvaluationOrderTitle = "계산 순서",
         OpFlat = "고정 합산",
@@ -565,7 +567,7 @@ internal sealed class StatGraphText
         OpMax = "최댓값",
         HelpFlat = "원본 스탯이 단위만큼 채워질 때마다 수치를 더합니다.",
         HelpPercent = "백분율을 모두 합산한 뒤 고정 합산 이후의 값에 적용합니다.",
-        HelpMultiply = "모든 링크의 배율을 곱한 뒤 결과의 소수점을 버립니다.",
+        HelpMultiply = "한 단위의 배율을 입력합니다. 1.3은 단위당 30% 증가하며 두 단위면 1.6배입니다. 서로 다른 링크의 배율은 곱합니다.",
         HelpDiminishing = "각 단계마다 수치 / 100만큼 k에 더해집니다. k가 클수록 결과가 입력값에 가까워집니다.",
         HelpOverride = "범위 제한을 적용하기 전에 결과를 계산된 수치로 덮어씁니다.",
         HelpMin = "최솟값 중 가장 큰 값을 사용합니다.",
@@ -580,6 +582,8 @@ internal sealed class StatGraphText
         ErrorDuplicateIdFormat = "이미 등록된 스탯 ID입니다: '{0}'",
         ErrorPerPositive = "단위는 0보다 커야 합니다.",
         ErrorDiminishingNegative = "감쇠 수치는 음수가 될 수 없습니다.",
+        ErrorFactorOne = "배율 1은 변화가 없습니다. 다른 배율을 입력하세요.",
+        ErrorIntegerAmount = "정수 스탯은 정수로 입력하세요. 배율은 0.01 단위로 입력할 수 있습니다.",
         ErrorNonzeroAmount = "이 연산에는 0이 아닌 수치를 입력하세요.",
         ErrorCycleFormat = "연결 규칙에 순환 참조가 발생합니다 ({0}).",
         ErrorRegistryRequired = "소스는 하나 이상의 스탯이 포함된 고정된 레지스트리를 제공해야 합니다."
@@ -609,10 +613,7 @@ internal sealed class StatGraphText
         SimulationButton = "シミュレーション",
         SimulationTooltip = "元のデータを変更せず、このウィンドウ内で値・ステータス・リンクを試せます。",
         ResetButton = "リセット",
-        OrderButton = "順序",
         OrderTooltip = "評価順序を表示",
-        HorizontalButton = "→ 横向き",
-        VerticalButton = "↓ 縦向き",
         SwitchToVerticalTooltip = "縦向きレイアウトに切り替え",
         SwitchToHorizontalTooltip = "横向きレイアウトに切り替え",
         ArrangeButton = "整列",
@@ -698,6 +699,7 @@ internal sealed class StatGraphText
         UseOriginalTooltip = "元のルールを入力します。適用するとシミュレーションでこのリンクのみ更新されます。",
         FieldPer = "単位",
         FieldAmount = "数値",
+        FieldRate = "増減率 (%)",
         FieldOperation = "演算",
         EvaluationOrderTitle = "評価順序",
         OpFlat = "固定加算",
@@ -709,7 +711,7 @@ internal sealed class StatGraphText
         OpMax = "最大値",
         HelpFlat = "元ステータスが単位に達するごとに数値を加算します。",
         HelpPercent = "割合を合算し、固定加算後の値にまとめて適用します。",
-        HelpMultiply = "すべてのリンクの倍率を掛け合わせた後、結果の端数を切り捨てます。",
+        HelpMultiply = "1段階の倍率を入力します。1.3 は段階ごとに30%増加し、2段階で1.6倍になります。別のリンクの倍率は掛け合わせます。",
         HelpDiminishing = "1段階ごとに 数値 / 100 が k に加算されます。k が大きいほど結果が入力値に近づきます。",
         HelpOverride = "上限・下限を適用する前に、結果を計算後の値で上書きします。",
         HelpMin = "最小値のうち最も大きい値を使用します。",
@@ -724,6 +726,8 @@ internal sealed class StatGraphText
         ErrorDuplicateIdFormat = "ステータス ID '{0}' はすでに登録されています。",
         ErrorPerPositive = "単位は 0 より大きい値を入力してください。",
         ErrorDiminishingNegative = "減衰の数値に負の値は指定できません。",
+        ErrorFactorOne = "倍率 1 では変化しません。別の倍率を入力してください。",
+        ErrorIntegerAmount = "整数のステータスには整数を入力してください。倍率は 0.01 刻みで入力できます。",
         ErrorNonzeroAmount = "この演算には 0 以外の数値を入力してください。",
         ErrorCycleFormat = "リンクルールに循環参照が発生します（{0}）。",
         ErrorRegistryRequired = "ソースは 1 つ以上のステータスを含むフリーズ済みレジストリを提供する必要があります。"
@@ -753,10 +757,7 @@ internal sealed class StatGraphText
         SimulationButton = "模拟",
         SimulationTooltip = "在不修改原始数据的情况下，在此窗口中测试数值、属性和链接。",
         ResetButton = "重置",
-        OrderButton = "顺序",
         OrderTooltip = "显示计算顺序",
-        HorizontalButton = "→ 横向",
-        VerticalButton = "↓ 纵向",
         SwitchToVerticalTooltip = "切换为纵向布局",
         SwitchToHorizontalTooltip = "切换为横向布局",
         ArrangeButton = "排列",
@@ -842,6 +843,7 @@ internal sealed class StatGraphText
         UseOriginalTooltip = "填入原始规则。点击应用仅更新模拟中的此链接。",
         FieldPer = "每单位",
         FieldAmount = "数值",
+        FieldRate = "增减率 (%)",
         FieldOperation = "运算",
         EvaluationOrderTitle = "计算顺序",
         OpFlat = "固定加成",
@@ -853,7 +855,7 @@ internal sealed class StatGraphText
         OpMax = "最大值",
         HelpFlat = "源属性每达到一个完整单位，增加该数值。",
         HelpPercent = "先将百分比相加，再将总百分比应用到固定加成后的数值上。",
-        HelpMultiply = "先将所有链接的倍率相乘，再对结果取整。",
+        HelpMultiply = "输入每一步的倍率。1.3 表示每步增加 30%，两步为 1.6 倍。不同链接的倍率相乘。",
         HelpDiminishing = "每一步将 数值 / 100 累加到 k。k 越大，结果越接近输入值。",
         HelpOverride = "在应用范围限制之前，用计算后的数值覆盖结果。",
         HelpMin = "取所有最小值中的最大者。",
@@ -868,6 +870,8 @@ internal sealed class StatGraphText
         ErrorDuplicateIdFormat = "属性 ID “{0}”已存在。",
         ErrorPerPositive = "每单位必须大于 0。",
         ErrorDiminishingNegative = "递减数值不能为负数。",
+        ErrorFactorOne = "倍率 1 不会产生变化。请输入其他倍率。",
+        ErrorIntegerAmount = "整数属性请输入整数。倍率可按 0.01 的步长输入。",
         ErrorNonzeroAmount = "此运算需要输入非零数值。",
         ErrorCycleFormat = "链接规则形成了循环引用（{0}）。",
         ErrorRegistryRequired = "数据源必须提供至少包含一个属性的已冻结注册表。"
@@ -897,10 +901,7 @@ internal sealed class StatGraphText
         SimulationButton = "模擬",
         SimulationTooltip = "在不修改原始資料的情況下，於此視窗中測試數值、屬性與連結。",
         ResetButton = "重設",
-        OrderButton = "順序",
         OrderTooltip = "顯示計算順序",
-        HorizontalButton = "→ 橫向",
-        VerticalButton = "↓ 縱向",
         SwitchToVerticalTooltip = "切換為縱向版面",
         SwitchToHorizontalTooltip = "切換為橫向版面",
         ArrangeButton = "排列",
@@ -986,6 +987,7 @@ internal sealed class StatGraphText
         UseOriginalTooltip = "填入原始規則。點擊套用僅更新模擬中的此連結。",
         FieldPer = "每單位",
         FieldAmount = "數值",
+        FieldRate = "增減率 (%)",
         FieldOperation = "運算",
         EvaluationOrderTitle = "計算順序",
         OpFlat = "固定加成",
@@ -997,7 +999,7 @@ internal sealed class StatGraphText
         OpMax = "最大值",
         HelpFlat = "來源屬性每達到一個完整單位，增加該數值。",
         HelpPercent = "先將百分比相加，再將總百分比套用到固定加成後的數值上。",
-        HelpMultiply = "先將所有連結的倍率相乘，再對結果取整。",
+        HelpMultiply = "輸入每一步的倍率。1.3 表示每步增加 30%，兩步為 1.6 倍。不同連結的倍率相乘。",
         HelpDiminishing = "每一步將 數值 / 100 累加至 k。k 越大，結果越接近輸入值。",
         HelpOverride = "在套用範圍限制之前，以計算後的數值覆寫結果。",
         HelpMin = "取所有最小值中的最大者。",
@@ -1012,6 +1014,8 @@ internal sealed class StatGraphText
         ErrorDuplicateIdFormat = "屬性 ID「{0}」已存在。",
         ErrorPerPositive = "每單位必須大於 0。",
         ErrorDiminishingNegative = "遞減數值不能為負數。",
+        ErrorFactorOne = "倍率 1 不會產生變化。請輸入其他倍率。",
+        ErrorIntegerAmount = "整數屬性請輸入整數。倍率可按 0.01 的間隔輸入。",
         ErrorNonzeroAmount = "此運算需要輸入非零數值。",
         ErrorCycleFormat = "連結規則形成了循環參照（{0}）。",
         ErrorRegistryRequired = "資料來源必須提供至少包含一個屬性的已凍結登錄表。"

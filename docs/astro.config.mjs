@@ -65,6 +65,7 @@ export default defineConfig({
           label: 'Guides',
           translations: { ko: '가이드' },
           items: [
+            { slug: 'guides/numbers' },
             { slug: 'guides/stats' },
             { slug: 'guides/modifiers' },
             { slug: 'guides/sources' },

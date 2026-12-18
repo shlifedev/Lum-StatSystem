@@ -6,7 +6,9 @@
 
 ## Overview
 
-Lumera StatSystem is a C# library for Unity and .NET. Define how stats affect one another once in a `StatRegistry`, then give each character or item its own `StatCollection` for base values and modifiers.
+Lumera StatSystem is a C# library for Unity and .NET. Define how stats affect one another once in a `StatRegistry<TValue>`, then give each character or item its own `StatCollection<TValue>` for base values and modifiers.
+
+Choose `int`, `float`, or `double` once per registry. [Compare the same calculation across types](https://shlifedev.github.io/Lum-StatSystem/guides/numbers/).
 
 In the graph above, **Power** starts at 50. Each cell adds 10, and **Efficiency** increases the total by 20%.
 

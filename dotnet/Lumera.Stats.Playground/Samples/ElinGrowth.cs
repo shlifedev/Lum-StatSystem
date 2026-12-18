@@ -14,7 +14,7 @@ internal sealed class Game03Elin : GrowthSource
     {
     }
 
-    protected override void Register(StatRegistry registry)
+    protected override void Register(StatRegistry<int> registry)
     {
         const string ATTRIBUTES = "주 능력";
         StatKey level = Stat(registry, ATTRIBUTES, "level", "레벨", 24, 1);

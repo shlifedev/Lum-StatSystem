@@ -13,7 +13,7 @@ internal sealed class Game02WowClassic : GrowthSource
     {
     }
 
-    protected override void Register(StatRegistry registry)
+    protected override void Register(StatRegistry<int> registry)
     {
         const string ACTOR = "전사 · 60레벨";
         StatKey strength = Stat(registry, ACTOR, "strength", "무기 제외 힘", 148);
