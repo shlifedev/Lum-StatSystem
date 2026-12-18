@@ -9,6 +9,7 @@ namespace Lumera.Stats.Editor;
 internal sealed class StatGraphNode : VisualElement
 {
     private readonly StatGraphSession _session;
+    private readonly StatGraphExtensionHost _extensions;
     private readonly StatKey _key;
     private readonly GraphRule[] _rules;
     internal GraphFormula? Calculation { get; }
@@ -33,9 +34,10 @@ internal sealed class StatGraphNode : VisualElement
         ? new Vector2(Width * (row + 1) / (InputCount + 1), -FormulaHeight)
         : new Vector2(0, 68 + (_session.IsSimulating ? 39 : 0) + row * 30));
 
-    internal StatGraphNode(StatGraphSession session, string id, Action<string, double> change)
+    internal StatGraphNode(StatGraphSession session, string id, Action<string, double> change, StatGraphExtensionHost extensions)
     {
         _session = session;
+        _extensions = extensions;
         Id = id;
         name = $"stat-{id}";
         _key = session.Registry.GetKey(id);
@@ -72,6 +74,10 @@ internal sealed class StatGraphNode : VisualElement
         if (session.IsTemporary(id))
         {
             head.Add(Text(text.BadgeTemp, "badge"));
+        }
+        else
+        {
+            _extensions.AddHeader(def, head);
         }
 
         if (session.IsSimulating)
@@ -250,7 +256,7 @@ internal sealed class StatGraphNode : VisualElement
 
     private string StatLabel(StatDef<double> def) => _session.ShouldUseStatIds ? def.Id : def.Name;
 
-    private static string Paint(string value, Color color) => $"<color=#{ColorUtility.ToHtmlStringRGB(color)}>{value}</color>";
+    private static string Paint(string value, Color color) => $"<color=#{ColorUtility.ToHtmlStringRGBA(color)}>{value}</color>";
 
     private Color ColorFor(string id)
     {
@@ -259,7 +265,13 @@ internal sealed class StatGraphNode : VisualElement
             return new Color32(205, 175, 255, 255);
         }
 
-        return (_session.Registry.GetKey(id).Index % 5) switch
+        StatKey key = _session.Registry.GetKey(id);
+        if (_extensions.GetColor(_session.Registry.GetDef(key)) is Color color)
+        {
+            return color;
+        }
+
+        return (key.Index % 5) switch
         {
             0 => new Color32(255, 135, 141, 255),
             1 => new Color32(129, 228, 191, 255),

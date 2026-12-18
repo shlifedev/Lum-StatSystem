@@ -111,6 +111,56 @@ Requirements:
 
 Build the registry with the same code your game runs so the graph stays in sync with your actual rules.
 
+## Customize the Unity window
+
+Implement `IStatGraphExtension` on the same class as `IStatGraphSource`. No separate registration is needed. Add this example to an Editor assembly and select **Combat**. Strength has a gold accent and a **STR** badge. Select Attack to update the inspector, or right-click either node to copy its ID.
+
+```csharp
+#nullable enable
+using System;
+using Lumera.Stats;
+using Lumera.Stats.Editor;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+public sealed class CombatSource : IStatGraphSource, IStatGraphExtension
+{
+    public string Name => "Combat";
+
+    public StatGraphData Load()
+    {
+        var registry = new StatRegistry<int>();
+        StatKey str = registry.Register(new StatDef<int> { Id = "str", Name = "Strength" });
+        StatKey atk = registry.Register(new StatDef<int> { Id = "atk", Name = "Attack" });
+        registry.AddScaling(str, atk, 1, 2, EStatOperation.Flat);
+        registry.Freeze();
+        return new StatGraphData<int> { Registry = registry };
+    }
+
+    public Color? GetNodeColor(StatDef<double> stat) =>
+        stat.Id == "str" ? new Color32(245, 190, 96, 255) : null;
+
+    public VisualElement? CreateNodeHeader(StatDef<double> stat) =>
+        stat.Id == "str" ? new Label("STR") : null;
+
+    public VisualElement CreateToolbar(Action requestReload) =>
+        new Button(requestReload) { text = "Reload combat stats" };
+
+    public VisualElement CreateInspector(StatDef<double> stat) =>
+        new Label($"{stat.Name} ({stat.Id})") { enableRichText = false };
+
+    public void BuildContextMenu(StatDef<double> stat, DropdownMenu menu) =>
+        menu.AppendAction("Copy stat ID", _ => GUIUtility.systemCopyBuffer = stat.Id);
+}
+```
+
+The extension is optional. Implement all five methods on an extended source. Return `null` for the default color or an unused element, and leave the menu method empty if you have no actions.
+
+- Stat callbacks receive the source definition as `StatDef<double>`. The original numeric type still controls calculations. Temporary simulation stats skip these callbacks.
+- The window caches colors and builds the toolbar once per successful load. Use `requestReload` to open the usual confirmation. A failed load keeps the previous graph and controls.
+- Return a new element each time. Node headers rebuild with the canvas and clip at 48 × 32. The inspector follows the selected source stat. Search alone preserves it. Release external subscriptions on `DetachFromPanelEvent`.
+- The menu receives the right-clicked stat in both View and Simulation. It may differ from the selection.
+
 ## Fractions and multipliers
 
 **Sample · Power System** uses `double`. In Simulation, set **Efficiency** to 0. Edit **Cells → Power**, choose **Multiply**, set **Per** to `1`, and enter `1.3` as the factor. One cell takes Power from 50 to 65. Two cells give 80. Each step on one link adds 30 percentage points. Separate links multiply together.

@@ -56,6 +56,10 @@
 }
 .graph #language:hover { background-color: var(--unity-colors-button-background-hover); }
 .graph .flag-icon { flex-grow: 1; width: 100%; height: 100%; }
+.graph #extension-toolbar, .graph #extension-inspector { display: none; background-color: var(--panel); }
+.graph #extension-toolbar { flex-shrink: 0; padding: 2px 5px; border-bottom-width: 1px; border-bottom-color: var(--line); }
+.graph #extension-inspector { width: 23%; max-width: 320px; flex-shrink: 0; border-left-width: 1px; border-left-color: var(--line); padding: 6px; }
+.graph .extension-header { max-width: 48px; max-height: 32px; overflow: hidden; margin-left: 4px; flex-shrink: 0; }
 .graph .body { flex-grow: 1; min-height: 0; }
 .graph #sidebar { width: 184px; flex-shrink: 0; border-right-width: 1px; border-right-color: var(--line); }
 .graph #source { margin: 8px 8px 0; flex-shrink: 0; }
@@ -114,7 +118,7 @@
 .graph .head .spacer { min-width: 0; }
 .graph .head.focus-head { background-color: #dedede; }
 .graph .focus-head .name { color: #181818; }
-.graph .focus-head .id { color: #484848; }
+.graph .focus-head .id, .graph .focus-head .extension-header Label { color: #484848; }
 .graph .focus-head .badge { color: #484848; }
 .graph .focus-head .focus-badge {
     flex-shrink: 0;

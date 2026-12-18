@@ -27,6 +27,7 @@ internal sealed class StatGraphCanvas : VisualElement
     }
 
     private readonly StatGraphWindow _window;
+    private readonly StatGraphExtensionHost _extensions;
     private readonly VisualElement _plane = new() { pickingMode = PickingMode.Ignore };
     private readonly Dictionary<string, StatGraphNode> _nodes = new();
     private readonly List<Wire> _wires = new();
@@ -44,9 +45,10 @@ internal sealed class StatGraphCanvas : VisualElement
     private bool _fitted = true;
     private Vector2 Direction => _session.IsVertical ? Vector2.up : Vector2.right;
 
-    internal StatGraphCanvas(StatGraphWindow window)
+    internal StatGraphCanvas(StatGraphWindow window, StatGraphExtensionHost extensions)
     {
         _window = window;
+        _extensions = extensions;
         focusable = true;
         AddToClassList("canvas");
         _plane.AddToClassList("plane");
@@ -100,7 +102,7 @@ internal sealed class StatGraphCanvas : VisualElement
         }
         foreach (string id in session.Positions.Keys)
         {
-            var node = new StatGraphNode(session, id, ChangeValue);
+            var node = new StatGraphNode(session, id, ChangeValue, _extensions);
             _nodes.Add(id, node);
             _plane.Add(node.Formula);
             _plane.Add(node);
@@ -217,6 +219,10 @@ internal sealed class StatGraphCanvas : VisualElement
         if (hit == null)
         {
             wire ??= HitWire(evt.localMousePosition);
+        }
+        if (hit != null && wire == null && !_session.IsTemporary(hit.Id))
+        {
+            _extensions.AppendMenu(_session.Definition(hit.Id), evt);
         }
         if (!_session.IsSimulating && (hit != null || wire != null))
         {

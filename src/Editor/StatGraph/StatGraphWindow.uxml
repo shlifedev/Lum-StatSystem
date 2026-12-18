@@ -30,6 +30,7 @@
             <ui:Label name="notice-title" text="Simulation only" class="notice-title" />
             <ui:Label name="notice-body" text="Changes stay in this window and never modify the source data." class="notice-body" />
         </ui:VisualElement>
+        <ui:VisualElement name="extension-toolbar" />
         <ui:VisualElement class="body">
             <ui:VisualElement name="sidebar">
                 <uie:ToolbarSearchField name="search" />
@@ -45,6 +46,7 @@
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="viewport" />
+            <ui:ScrollView name="extension-inspector" mode="Vertical" />
         </ui:VisualElement>
         <ui:VisualElement name="analysis-view" focusable="true">
             <ui:VisualElement class="row analysis-bar">

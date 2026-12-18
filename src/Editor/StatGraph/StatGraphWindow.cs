@@ -23,6 +23,10 @@ public sealed class StatGraphWindow : EditorWindow
     private StatGraphAnalysis _analysis = null!;
     private bool _analyzing;
     private VisualElement _root = null!;
+    private VisualElement _sidebar = null!;
+    private VisualElement _analysisView = null!;
+    private Label _status = null!;
+    private StatGraphExtensionHost _extensions = null!;
     private VisualElement _shade = null!;
     private ScrollView _form = null!;
     private ToolbarSearchField _search = null!;
@@ -46,8 +50,12 @@ public sealed class StatGraphWindow : EditorWindow
         rootVisualElement.Clear();
         AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(LAYOUT).CloneTree(rootVisualElement);
         _root = rootVisualElement.Q("stat-graph");
+        _sidebar = _root.Q("sidebar");
+        _analysisView = _root.Q("analysis-view");
+        _status = _root.Q<Label>("status");
+        _extensions = new StatGraphExtensionHost(_root.Q("extension-toolbar"), _root.Q<ScrollView>("extension-inspector"));
         _shade = _root.Q("shade");
-        _form = _root.Q<ScrollView>("form");
+        _form = _shade.Q<ScrollView>("form");
         _search = _root.Q<ToolbarSearchField>("search");
         foreach (Button button in _root.Query<Button>(className: "icon-only").ToList())
         {
@@ -57,10 +65,10 @@ public sealed class StatGraphWindow : EditorWindow
         _flag = new StatGraphFlagIcon();
         _language.Add(_flag);
         _language.clicked += OpenLanguageMenu;
-        _canvas = new StatGraphCanvas(this);
+        _canvas = new StatGraphCanvas(this, _extensions);
         _root.Q("viewport").Add(_canvas);
         _analyzing = false;
-        _analysis = new StatGraphAnalysis(_root.Q("analysis-view"), EditLink, Status);
+        _analysis = new StatGraphAnalysis(_analysisView, EditLink, Status);
         _root.Q<Button>("nodes").clicked += () => SetAnalysis(false);
         _root.Q<Button>("analysis").clicked += () => SetAnalysis(true);
         // With no focused control Unity targets the panel itself, outside the cloned UXML.
@@ -98,9 +106,8 @@ public sealed class StatGraphWindow : EditorWindow
         _root.Q<Button>("outgoing").clicked += () => Trace(EScope.Outgoing);
         _root.Q<Button>("list").clicked += () =>
         {
-            VisualElement sidebar = _root.Q("sidebar");
-            bool visible = sidebar.resolvedStyle.display == DisplayStyle.None;
-            Show(sidebar, visible);
+            bool visible = _sidebar.resolvedStyle.display == DisplayStyle.None;
+            Show(_sidebar, visible);
             _root.Q("list").EnableInClassList("selected", visible);
         };
         _root.Q<Button>("zoom-in").clicked += () => _canvas.Zoom(1.2f);
@@ -109,11 +116,7 @@ public sealed class StatGraphWindow : EditorWindow
         _root.Q<Button>("fit").clicked += _canvas.Fit;
         _root.Q<Button>("arrange").clicked += _canvas.Arrange;
         _root.Q<Button>("order").clicked += ShowOrder;
-        _root.Q<Button>("reload").clicked += () =>
-        {
-            StatGraphText text = StatGraphText.Current;
-            Confirm(text.ReloadTitle, text.ReloadMessage, () => TryLoad());
-        };
+        _root.Q<Button>("reload").clicked += RequestReload;
         _root.Q<Button>("reset").clicked += () =>
         {
             StatGraphText text = StatGraphText.Current;
@@ -125,9 +128,9 @@ public sealed class StatGraphWindow : EditorWindow
                 Refresh(true);
             });
         };
-        _root.Q<Button>("apply").clicked += () => Apply(_accept);
-        _root.Q<Button>("delete").clicked += () => Apply(_delete);
-        _root.Q<Button>("cancel").clicked += CloseDialog;
+        _shade.Q<Button>("apply").clicked += () => Apply(_accept);
+        _shade.Q<Button>("delete").clicked += () => Apply(_delete);
+        _shade.Q<Button>("cancel").clicked += CloseDialog;
         _shade.RegisterCallback<KeyDownEvent>(evt =>
         {
             if (evt.keyCode == KeyCode.Escape)
@@ -159,7 +162,7 @@ public sealed class StatGraphWindow : EditorWindow
         {
             name = "source"
         };
-        _root.Q("sidebar").Insert(0, _source);
+        _sidebar.Insert(0, _source);
         _source.RegisterValueChangedCallback(evt =>
         {
             StatGraphText text = StatGraphText.Current;
@@ -223,8 +226,8 @@ public sealed class StatGraphWindow : EditorWindow
         _root.Q<Button>("nodes").tooltip = $"{text.Nodes} (G)";
         _root.Q<Button>("analysis").tooltip = $"{text.Analysis} (G)";
         _root.Q<Button>("list").tooltip = text.StatsTooltip;
-        SetButton("original", text.ViewButton, text.OriginalTooltip);
-        SetButton("simulation", text.SimulationButton, text.SimulationTooltip);
+        SetButton(_root.Q<Button>("original"), text.ViewButton, text.OriginalTooltip);
+        SetButton(_root.Q<Button>("simulation"), text.SimulationButton, text.SimulationTooltip);
         _root.Q<Button>("reset").tooltip = text.ResetTitle;
         _root.Q<Button>("order").tooltip = text.OrderTooltip;
         _root.Q<Button>("arrange").tooltip = text.ArrangeButton;
@@ -239,11 +242,11 @@ public sealed class StatGraphWindow : EditorWindow
         _root.Q<Label>("notice-body").text = text.NoticeBody;
 
         _source.tooltip = text.SourceTooltip;
-        SetButton("overview", text.Overview, text.OverviewTooltip);
-        SetButton("groups", text.Groups, text.GroupsHint);
+        SetButton(_sidebar.Q<Button>("overview"), text.Overview, text.OverviewTooltip);
+        SetButton(_sidebar.Q<Button>("groups"), text.Groups, text.GroupsHint);
 
-        _root.Q<Button>("delete").text = text.DeleteButton;
-        _root.Q<Button>("cancel").text = text.CancelButton;
+        _shade.Q<Button>("delete").text = text.DeleteButton;
+        _shade.Q<Button>("cancel").text = text.CancelButton;
 
         if (_session == null)
         {
@@ -251,11 +254,16 @@ public sealed class StatGraphWindow : EditorWindow
         }
     }
 
-    private void SetButton(string name, string label, string tooltip)
+    private static void SetButton(Button button, string label, string tooltip)
     {
-        Button button = _root.Q<Button>(name);
         button.text = label;
         button.tooltip = tooltip;
+    }
+
+    private void RequestReload()
+    {
+        StatGraphText text = StatGraphText.Current;
+        Confirm(text.ReloadTitle, text.ReloadMessage, () => TryLoad());
     }
 
     private bool TryLoad()
@@ -283,6 +291,7 @@ public sealed class StatGraphWindow : EditorWindow
             return false;
         }
 
+        _extensions.Bind(_source.value as IStatGraphExtension, RequestReload);
         _groups = null;
         _analysis.Reset();
         _loadError = null;
@@ -297,12 +306,12 @@ public sealed class StatGraphWindow : EditorWindow
 
     private void SetDataEnabled(bool enabled)
     {
-        foreach (VisualElement child in _root.Q("sidebar").Children())
+        foreach (VisualElement child in _sidebar.Children())
         {
             child.SetEnabled(enabled || child == _source);
         }
 
-        _root.Q("viewport").SetEnabled(enabled);
+        _canvas.SetEnabled(enabled);
         foreach (VisualElement child in _root.Q(className: "bar").Children())
         {
             child.SetEnabled(enabled || child.name is "reload" or "list" or "language");
@@ -318,7 +327,7 @@ public sealed class StatGraphWindow : EditorWindow
         }
         if (evt.target is VisualElement target && (target is IntegerField || target.GetFirstAncestorOfType<IntegerField>() != null ||
             target is DoubleField || target.GetFirstAncestorOfType<DoubleField>() != null ||
-            target == _search || _search.Contains(target)))
+            target == _search || _search.Contains(target) || _extensions.Contains(target)))
         {
             return;
         }
@@ -408,8 +417,8 @@ public sealed class StatGraphWindow : EditorWindow
         VisualElement ids = _root.Q("formula-ids");
         ids.SetEnabled(_groups == null);
         ids.EnableInClassList("selected", _session.ShouldUseStatIds);
-        Show(_root.Q("details"), _groups == null);
-        Show(_root.Q("relations"), _groups == null);
+        Show(_sidebar.Q("details"), _groups == null);
+        Show(_sidebar.Q("relations"), _groups == null);
         _canvas.Rebuild(_session, fit, _groups);
         PopulateList();
         RestoreStatus();
@@ -419,7 +428,7 @@ public sealed class StatGraphWindow : EditorWindow
         }
     }
 
-    internal void Status(string message) => _root.Q<Label>("status").text = message;
+    internal void Status(string message) => _status.text = message;
     internal void ZoomChanged(float scale) => _root.Q<Button>("zoom").text = $"{scale * 100:0}%";
 
     private void RestoreStatus()
@@ -452,9 +461,9 @@ public sealed class StatGraphWindow : EditorWindow
     private void PopulateList()
     {
         StatGraphText text = StatGraphText.Current;
-        ScrollView list = _root.Q<ScrollView>("stats");
-        _root.Q("overview").EnableInClassList("selected", _groups == null);
-        _root.Q("groups").EnableInClassList("selected", _groups != null);
+        ScrollView list = _sidebar.Q<ScrollView>("stats");
+        _sidebar.Q("overview").EnableInClassList("selected", _groups == null);
+        _sidebar.Q("groups").EnableInClassList("selected", _groups != null);
         list.Clear();
         string query = _search.value.Trim();
         IEnumerable<StatDef<double>> defs = _session.Registry.OrderedKeys.Select(_session.Registry.GetDef)
@@ -524,6 +533,10 @@ public sealed class StatGraphWindow : EditorWindow
         {
             SelectStat(_selected);
         }
+        else
+        {
+            _extensions.Inspect(null);
+        }
     }
 
     internal void SelectStat(string id)
@@ -531,9 +544,10 @@ public sealed class StatGraphWindow : EditorWindow
         StatGraphText text = StatGraphText.Current;
         _selected = id;
         StatDef<double> def = _session.Definition(id);
-        _root.Q<Label>("details").text = string.Format(text.DetailsFormat,
+        _sidebar.Q<Label>("details").text = string.Format(text.DetailsFormat,
             def.Name, def.Id, def.DefaultValue, def.MinValue, def.MaxValue?.ToString() ?? "∞");
         _canvas.Select(id);
+        _extensions.Inspect(_session.IsTemporary(id) ? null : def);
         UpdateTraceButton("incoming", text.InputsButton, EScope.Incoming);
         UpdateTraceButton("outgoing", text.OutputsButton, EScope.Outgoing);
     }
@@ -541,7 +555,7 @@ public sealed class StatGraphWindow : EditorWindow
     private void UpdateTraceButton(string name, string title, EScope scope)
     {
         StatGraphText text = StatGraphText.Current;
-        Button button = _root.Q<Button>(name);
+        Button button = _sidebar.Q<Button>(name);
         Dictionary<string, int> distances = _session.GetDistances(_selected, scope);
         int count = distances.Count - 1;
         bool active = _session.IsTracing(_selected, scope);
@@ -713,8 +727,8 @@ public sealed class StatGraphWindow : EditorWindow
             Link link = ReadLink();
             amount.label = text.AmountLabel(link.Op);
             help.text = text.OperationHelp(link.Op);
-            Show(_root.Q("error"), false);
-            _root.Q<Button>("apply").SetEnabled(example.TrySetRule(link));
+            Show(_shade.Q("error"), false);
+            _shade.Q<Button>("apply").SetEnabled(example.TrySetRule(link));
         }
 
         amount.Focus();
@@ -752,13 +766,13 @@ public sealed class StatGraphWindow : EditorWindow
         _accept = accept;
         _delete = delete;
         _form.Clear();
-        _root.Q<Label>("caption").text = title;
-        Button apply = _root.Q<Button>("apply");
+        _shade.Q<Label>("caption").text = title;
+        Button apply = _shade.Q<Button>("apply");
         apply.text = button;
         apply.SetEnabled(true);
-        Show(_root.Q("cancel"), accept != null);
-        Show(_root.Q("delete"), delete != null);
-        Show(_root.Q("error"), false);
+        Show(_shade.Q("cancel"), accept != null);
+        Show(_shade.Q("delete"), delete != null);
+        Show(_shade.Q("error"), false);
         Show(_shade, true);
         apply.Focus();
     }
@@ -772,7 +786,7 @@ public sealed class StatGraphWindow : EditorWindow
         }
         catch (Exception ex)
         {
-            Label error = _root.Q<Label>("error");
+            Label error = _shade.Q<Label>("error");
             error.text = ex.Message;
             Show(error, true);
         }
@@ -784,6 +798,6 @@ public sealed class StatGraphWindow : EditorWindow
         _form.Clear();
         _accept = null;
         _delete = null;
-        (_analyzing ? _root.Q("analysis-view") : _canvas).Focus();
+        (_analyzing ? _analysisView : _canvas).Focus();
     }
 }

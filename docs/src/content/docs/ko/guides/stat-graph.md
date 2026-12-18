@@ -111,6 +111,56 @@ public sealed class HeroStatsSource : IStatGraphSource
 
 레지스트리는 게임 런타임에서 쓰는 것과 같은 코드로 만드세요. 그래야 그래프가 실제 규칙과 어긋나지 않습니다.
 
+## Unity 창 꾸미기
+
+`IStatGraphSource`를 구현한 클래스에 `IStatGraphExtension`을 함께 구현하면 창이 자동으로 연결합니다. 아래 예시를 Editor 어셈블리에 넣고 **Combat**을 선택해 보세요. Strength 노드에 금색 강조선과 **STR** 배지가 생깁니다. Attack을 선택하면 오른쪽 인스펙터가 바뀌고, 노드를 우클릭하면 해당 ID를 복사할 수 있습니다.
+
+```csharp
+#nullable enable
+using System;
+using Lumera.Stats;
+using Lumera.Stats.Editor;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+public sealed class CombatSource : IStatGraphSource, IStatGraphExtension
+{
+    public string Name => "Combat";
+
+    public StatGraphData Load()
+    {
+        var registry = new StatRegistry<int>();
+        StatKey str = registry.Register(new StatDef<int> { Id = "str", Name = "Strength" });
+        StatKey atk = registry.Register(new StatDef<int> { Id = "atk", Name = "Attack" });
+        registry.AddScaling(str, atk, 1, 2, EStatOperation.Flat);
+        registry.Freeze();
+        return new StatGraphData<int> { Registry = registry };
+    }
+
+    public Color? GetNodeColor(StatDef<double> stat) =>
+        stat.Id == "str" ? new Color32(245, 190, 96, 255) : null;
+
+    public VisualElement? CreateNodeHeader(StatDef<double> stat) =>
+        stat.Id == "str" ? new Label("STR") : null;
+
+    public VisualElement CreateToolbar(Action requestReload) =>
+        new Button(requestReload) { text = "Reload combat stats" };
+
+    public VisualElement CreateInspector(StatDef<double> stat) =>
+        new Label($"{stat.Name} ({stat.Id})") { enableRichText = false };
+
+    public void BuildContextMenu(StatDef<double> stat, DropdownMenu menu) =>
+        menu.AppendAction("Copy stat ID", _ => GUIUtility.systemCopyBuffer = stat.Id);
+}
+```
+
+확장은 선택 사항입니다. 확장을 쓰는 소스는 메서드 다섯 개를 구현합니다. 기본 색을 쓰거나 표시할 요소가 없으면 `null`을 반환하고, 추가할 메뉴가 없으면 메뉴 메서드를 비워 두세요.
+
+- 스탯 콜백은 원본 정의를 `StatDef<double>`로 받습니다. 계산에는 원래 숫자 타입을 사용합니다. 시뮬레이션에서 만든 임시 스탯은 콜백에서 제외합니다.
+- 소스를 성공적으로 불러올 때마다 색상 캐시를 비우고 툴바를 만듭니다. `requestReload`를 호출하면 기존 새로고침 확인 창이 열립니다. 불러오기에 실패하면 이전 그래프와 UI를 유지합니다.
+- 호출할 때마다 새 요소를 반환하세요. 캔버스를 다시 그릴 때마다 노드 헤더를 만들며, 48 × 32를 넘는 부분은 잘립니다. 인스펙터는 선택한 원본 스탯을 따라가며 검색만으로는 다시 만들지 않습니다. 외부 이벤트 구독은 `DetachFromPanelEvent`에서 해제하세요.
+- 보기와 시뮬레이션 모두 우클릭한 스탯을 메뉴에 전달합니다. 현재 선택과 다를 수 있습니다.
+
 ## 소수와 배율 입력
 
 **Sample · Power System**은 `double`을 사용합니다. 시뮬레이션에서 **Efficiency**를 0으로 놓고 **Cells → Power**의 연산을 **배율**로 바꾼 뒤 단위에 `1`, 배율에 `1.3`을 입력해 보세요. Cells가 1이면 Power는 50에서 65로, 2이면 80으로 바뀝니다. 한 링크 안에서는 단위마다 30%씩 더하고, 서로 다른 링크의 배율은 곱합니다.
