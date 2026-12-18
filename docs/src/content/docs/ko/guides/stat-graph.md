@@ -5,7 +5,7 @@ description: Unity 에디터 창을 켜서 시뮬레이션 모드로 값을 시�
 
 Stat Graph는 `StatRegistry<TValue>`를 노드 그래프로 그려 주는 Unity 에디터 창입니다. Play 모드에 들어가지 않고도 연동 관계를 보고 값을 바꿔 볼 수 있습니다.
 
-[웹 데모](https://shlifedev.github.io/Lum-StatSystem/demo/?lang=ko)에서 Unity 설치 없이 기본 샘플과 세 가지 게임 예시를 직접 조작해 보세요. 데모에서 변경한 값은 페이지를 새로 열면 초기화됩니다.
+[웹 데모](https://shlifedev.github.io/Lum-StatSystem/demo/?lang=ko)에서 Unity 설치 없이 기본 샘플과 여섯 가지 게임 예시를 직접 조작해 보세요. 데모에서 변경한 값은 페이지를 새로 열면 초기화됩니다.
 
 ![내장 샘플을 시뮬레이션 모드로 연 Stat Graph 창입니다. Cells 4와 Efficiency 20이 Power로 이어지며, Power의 최종값 108이 Range(최종값 72)로 이어집니다.](../../../../assets/stat-graph-window.svg)
 
@@ -19,11 +19,14 @@ Stat Graph는 `StatRegistry<TValue>`를 노드 그래프로 그려 주는 Unity 
 
 ## 웹 데모에서 비교하기
 
-왼쪽 위에서 예제를 선택하고 **시뮬레이션**으로 전환합니다. 세 게임 예제는 공개 자료를 바탕으로 일부 규칙을 단순화한 비공식 모델입니다. 시작 수치는 비교용이며 데이터 이름은 원래 언어로 표시됩니다.
+왼쪽 위에서 예제를 선택하고 **시뮬레이션**으로 전환합니다. 여섯 게임 예제는 공개 자료를 바탕으로 일부 규칙을 단순화한 비공식 모델입니다. 시작 수치는 비교용이며 데이터 이름은 원래 언어로 표시됩니다.
 
 - **MapleStory** — 캐릭터 레벨을 240에서 241로 올려 보세요. 남은 [하이퍼 스탯 포인트](https://maplestory.nexon.com/Guide/N23GameInformation/Articles/386)를 아케인포스에 투자하면 [사냥터 피해 구간](https://maplestory.nexon.com/Guide/N23GameInformation/Articles/396)이 달라집니다.
 - **WoW 클래식** — 대검 장착을 0에서 1로 바꿔 [도끼](https://www.wowhead.com/classic/item=12784/arcanite-reaper)와 [대검](https://www.wowhead.com/classic/item=18822/obsidian-edged-blade)을 비교합니다. ×100으로 표시한 평타 피해와 DPS는 표시값을 100으로 나눠 읽습니다.
 - **Elin** — 레벨을 24, 25, 26으로 바꾸며 [최대 HP와 MP](https://ylvapedia.wiki/wiki/Elin%3ACode_Analysis/Basics/ja)가 언제부터 레벨에 따라 오르지 않는지 확인해 보세요.
+- **Diablo II** — `dexterity`를 149에서 150으로 올려 85레벨 기준 최대 방패 막기 확률 75%에 도달하거나, `fcr`을 74에서 75·125로 올려 팔라딘의 [25 FPS 시전 프레임 구간](https://maxroll.gg/d2/resources/breakpoints-animations)과 [피해·명중 확률](https://maxroll.gg/d2/resources/damage-calculation) 공식을 확인해 보세요.
+- **Path of Exile 1** — PoE 1 [수정자 규칙](https://www.poewiki.net/wiki/Modifier)에 따라 `incDamage`(합산 백분율)와 `moreSupport1`(곱셈 배율)에 각각 40을 더했을 때의 차이를 비교하고, `incomingPhys` 변화에 따른 `5×` [방어도](https://www.poewiki.net/wiki/Armour) 감면과 `^0.9` [회피](https://www.poewiki.net/wiki/Evasion)를 실험해 보세요.
+- **Path of Exile 2** — `distance`를 2m에서 9m로 옮겨 최대 90% [명중률](https://www.poe2wiki.net/wiki/Accuracy) 거리 감쇠를 적용하고, 같은 방어도 15,000·타격 3,000에서 PoE 1(50%)과 다른 `10×` [방어도](https://www.poe2wiki.net/wiki/Armour) 감면(33%) 및 단순화된 능력치·[회피](https://www.poe2wiki.net/wiki/Evasion) 공식을 비교해 보세요.
 
 ## 창 켜기
 

@@ -30,7 +30,15 @@ internal partial class WebJson : JsonSerializerContext;
 public static partial class StatGraph
 {
     private static readonly IStatGraphSource[] SOURCES =
-        [new SampleStatGraphSource(), new Game01MapleStory(), new Game02WowClassic(), new Game03Elin()];
+    [
+        new SampleStatGraphSource(),
+        new Game01MapleStory(),
+        new Game02WowClassic(),
+        new Game03Elin(),
+        new Game04Diablo2(),
+        new Game05PathOfExile1(),
+        new Game06PathOfExile2()
+    ];
     private static StatGraphSession _session = new(SOURCES[0].Load());
     private static StatGraphText Text => StatGraphText.Current;
 
