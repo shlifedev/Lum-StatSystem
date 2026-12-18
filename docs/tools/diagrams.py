@@ -193,18 +193,15 @@ def window_chrome(h, source, groups, details, relations, status):
     b.append(f'<rect x="9" y="6" width="28" height="22" rx="2" fill="{BUTTON}"/>')
     b.append(f'<rect x="71" y="5" width="30" height="24" rx="2" fill="{BUTTON}"/>')
     b.append(f'<path stroke="{TEXT}" stroke-width="1.4" fill="none" d="M16 15h4v4h-4z M26 10h4v4h-4z M26 20h4v4h-4z M20 17h3 M26 12h-3v10h3 M44 10v14h14 M47 20l4-5 3 2 4-6 M79 11h14v12H79z M84 11v12"/>')
-    b.append(f'<rect x="107" y="4" width="150" height="26" rx="3" fill="{CANVAS}"/>')
-    b.append(text(142, 21, "Original", 11.5, TEXT, None, "middle"))
-    b.append(f'<rect x="176" y="6" width="79" height="22" rx="2" fill="{BUTTON}"/>')
-    b.append(text(215, 21, "Simulation", 11.5, "#ffffff", 700, "middle"))
-    b.append(text(274, 21, "Reset", 11.5))
+    b.append(f'<rect x="107" y="4" width="64" height="26" rx="3" fill="{CANVAS}"/>')
+    b.append(f'<rect x="139" y="6" width="30" height="22" rx="2" fill="{BUTTON}"/>')
+    b.append(f'<path stroke="{TEXT}" stroke-width="1.5" fill="none" stroke-linejoin="round" stroke-linecap="round" d="M116 17Q124 6 132 17Q124 28 116 17Z M126.5 17a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0 M151 10h6 M152 10v5l-5 9h14l-5-9V10 M150 19h8 M183 10l-4 4 4 4 M179 14h9a5 5 0 0 1 0 10h-5"/>')
     b.append(text(515, 21, "ID", 11.5, TEXT, 700))
     b.append(f'<path stroke="{TEXT}" stroke-width="1.4" fill="none" d="M552 12h7 M552 17h5 M552 22h3 M563 10v14m-3-3 3 3 3-3 M583 11v12 M597 11v12 M586 17h8m-3-3 3 3-3 3 M615 10h5v5h-5z M624 10h5v5h-5z M615 19h5v5h-5z M624 19h5v5h-5z"/>')
     b.append(text(645, 21, "−", 14))
     b.append(text(659, 21, "100%", 11.5))
     b.append(text(700, 21, "+", 14))
-    b.append(text(720, 21, "Fit", 11.5))
-    b.append(text(748, 21, "Reload", 11.5))
+    b.append(f'<path stroke="{TEXT}" stroke-width="1.5" fill="none" stroke-linejoin="round" stroke-linecap="round" d="M725 15v-5h5 M734 10h5v5 M739 19v5h-5 M730 24h-5v-5 M773 15a6.3 6.3 0 1 0 0 4 M773 10v5h-5"/>')
     b.append(f'<rect y="35" width="800" height="21" fill="{CANVAS}"/><path d="M0 56.5 H800" stroke="{LINE}"/>')
     b.append(text(9, 49, "Simulation only", 11, TEXT, 700))
     b.append(text(110, 49, "Changes stay in this window and never modify the source data.", 11))
@@ -277,11 +274,11 @@ def stat_graph_window():
     b.append(window_label(580, 214, "+2 per 3", ORANGE, 58))
     b.append(simulation_node(176, 110, 120, "Cells", "cells", RED, "4"))
     b.append(simulation_node(176, 250, 120, "Efficiency", "efficiency", GREEN, "20"))
-    b.append(formula(455, 104, [("Base 50 · Cells +40 → 90 ·", None)], 11))
-    b.append(formula(455, 119, [("Efficiency +20% → 108", None)], 11))
+    b.append(formula(455, 104, [("(50 + 40) × (1 + 20%)", None)], 11))
+    b.append(formula(455, 119, [("→ 108", None)], 11))
     b.append(simulation_node(375, 130, 160, "Power", "power", ORANGE, "50",
                           [("Cells", "+40", RED), ("Efficiency", "+20%", GREEN)], "108", selected=True))
-    b.append(formula(705, 131, [("Base 0 · Power +72 → 72", None)], 11))
+    b.append(formula(705, 131, [("0 + 72 → 72", None)], 11))
     b.append(simulation_node(625, 142, 160, "Range", "range", BLUE, "0", [("Power", "+72", ORANGE)], "72"))
     for value, (x, y) in enumerate([(152, 64), (254, 8), (169, 165), (580, 190), (366, 100)], 1):
         b.append(f'<circle cx="{x}" cy="{y}" r="9.5" fill="#ffffff"/>' + text(x, y + 4, value, 11.5, "#0b1020", 700, "middle"))
@@ -303,13 +300,13 @@ def overview():
     b.append(window_label(573, 350, "+1 per 50", BLUE, 66))
     b.append(simulation_node(176, 100, 120, "Strength", "str", RED, "10"))
     b.append(simulation_node(176, 320, 120, "Vitality", "vit", ORANGE, "10"))
-    b.append(formula(441, 70, [("Base 5 · Strength +20 → 25", None)], 11))
+    b.append(formula(441, 70, [("5 + 20 → 25", None)], 11))
     b.append(simulation_node(366, 78, 150, "Attack", "atk", GREEN, "5", [("Strength", "+20", RED)], "25", selected=True))
-    b.append(formula(441, 238, [("Base 50 · Vitality +100 → 150 ·", None)], 11))
-    b.append(formula(441, 253, [("Strength +10% → 165", None)], 11))
+    b.append(formula(441, 238, [("(50 + 100) × (1 + 10%)", None)], 11))
+    b.append(formula(441, 253, [("→ 165", None)], 11))
     b.append(simulation_node(366, 264, 150, "Max HP", "hp", BLUE, "50",
                           [("Strength", "+10%", RED), ("Vitality", "+100", ORANGE)], "165"))
-    b.append(formula(705, 269, [("Base 1 · Max HP +3 → 4", None)], 11))
+    b.append(formula(705, 269, [("1 + 3 → 4", None)], 11))
     b.append(simulation_node(630, 280, 150, "HP Regen", "regen", YELLOW, "1", [("Max HP", "+3", BLUE)], "4"))
     save_window("diagram-overview", h, "\n".join(b))
 
@@ -511,14 +508,14 @@ def sources():
 # ---------------------------------------------------------------- preview
 def preview():
     b = []
-    b.append(formula(155, 34, [("Base 5 · Strength +20, weapon +15 → 40", None)], 11))
+    b.append(formula(155, 34, [("5 + 20 + 15 → 40", None)], 11))
     b.append(node(20, 46, 270, "hero", "live collection", TEXT,
                   [("weapon", "atk +15", None), ("Strength", "10", RED)], ("Attack", "40", GREEN)))
     b.append(text(400, 96, "CreatePreview(axe,", 12, TEXT, 700, "middle"))
     b.append(text(400, 113, 'removeSource: "weapon")', 12, TEXT, 700, "middle"))
     b.append(arrow(304, 128, 496, 128))
     b.append(text(400, 150, "hero stays untouched", 11.5, MUTED, None, "middle"))
-    b.append(formula(645, 34, [("Base 5 · Strength +24, weapon +19 → 48", None)], 11))
+    b.append(formula(645, 34, [("5 + 24 + 19 → 48", None)], 11))
     b.append(node(510, 46, 270, "preview", "independent copy", PURPLE,
                   [("weapon", "atk +19, str +2", None), ("Strength", "12", RED)], ("Attack", "48", GREEN),
                   dashed=True, badge=("Temp", PURPLE)))

@@ -223,17 +223,17 @@ public sealed class StatGraphWindow : EditorWindow
         _root.Q<Button>("nodes").tooltip = $"{text.Nodes} (G)";
         _root.Q<Button>("analysis").tooltip = $"{text.Analysis} (G)";
         _root.Q<Button>("list").tooltip = text.StatsTooltip;
-        SetButton("original", text.OriginalButton, text.OriginalTooltip);
-        SetButton("simulation", text.SimulationButton, text.SimulationTooltip);
-        _root.Q<Button>("reset").text = text.ResetButton;
+        _root.Q<Button>("original").tooltip = $"{text.OriginalButton}\n{text.OriginalTooltip}";
+        _root.Q<Button>("simulation").tooltip = $"{text.SimulationButton}\n{text.SimulationTooltip}";
+        _root.Q<Button>("reset").tooltip = text.ResetTitle;
         _root.Q<Button>("order").tooltip = text.OrderTooltip;
         _root.Q<Button>("arrange").tooltip = text.ArrangeButton;
         _root.Q<Button>("formula-ids").tooltip = text.FormulaIdsTooltip;
         _root.Q<Button>("zoom-out").tooltip = text.ZoomOutTooltip;
         _root.Q<Button>("zoom").tooltip = text.ZoomResetTooltip;
         _root.Q<Button>("zoom-in").tooltip = text.ZoomInTooltip;
-        SetButton("fit", text.FitButton, text.FitTooltip);
-        SetButton("reload", text.ReloadButton, text.ReloadTooltip);
+        _root.Q<Button>("fit").tooltip = $"{text.FitButton}\n{text.FitTooltip}";
+        _root.Q<Button>("reload").tooltip = $"{text.ReloadButton}\n{text.ReloadTooltip}";
 
         _root.Q<Label>("notice-title").text = text.NoticeTitle;
         _root.Q<Label>("notice-body").text = text.NoticeBody;

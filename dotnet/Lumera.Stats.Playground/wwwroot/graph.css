@@ -201,10 +201,6 @@ button svg,
 #bar .segment button {
   height: 22px;
 }
-#original,
-#simulation {
-  min-width: 68px;
-}
 button.selected,
 .segment .selected,
 .relations button.selected {
@@ -739,10 +735,6 @@ progress {
   #bar #ids {
     width: 25px;
   }
-  #original,
-  #simulation {
-    min-width: 0;
-  }
   #zoom {
     width: 37px;
   }
@@ -779,10 +771,6 @@ progress {
   }
   #pair {
     min-width: 145px;
-  }
-  #original,
-  #simulation {
-    padding: 0 4px;
   }
   #plot {
     min-height: 120px;

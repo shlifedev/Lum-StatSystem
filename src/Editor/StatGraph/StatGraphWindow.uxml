@@ -8,10 +8,10 @@
             </ui:VisualElement>
             <ui:Button name="list" class="tool icon-only selected" tooltip="Show or hide the stat list" />
             <ui:VisualElement name="mode" class="segment row">
-                <ui:Button name="original" text="Original" class="tool" tooltip="View the read-only source. Simulation changes are kept." />
-                <ui:Button name="simulation" text="Simulation" class="tool" tooltip="Try values, stats and links in this window without changing the source." />
+                <ui:Button name="original" class="tool icon-only" tooltip="View the read-only source. Simulation changes are kept." />
+                <ui:Button name="simulation" class="tool icon-only" tooltip="Try values, stats and links in this window without changing the source." />
             </ui:VisualElement>
-            <ui:Button name="reset" text="Reset" class="tool" />
+            <ui:Button name="reset" class="tool icon-only" />
             <ui:VisualElement class="spacer" />
             <ui:VisualElement class="row" name="node-tools">
                 <ui:Button name="formula-ids" text="ID" class="tool" />
@@ -21,9 +21,9 @@
                 <ui:Button name="zoom-out" text="−" class="tool step" tooltip="Zoom out" />
                 <ui:Button name="zoom" text="100%" class="tool" tooltip="Reset zoom" />
                 <ui:Button name="zoom-in" text="+" class="tool step" tooltip="Zoom in" />
-                <ui:Button name="fit" text="Fit" class="tool" tooltip="Fit all nodes in the window (F)" />
+                <ui:Button name="fit" class="tool icon-only" tooltip="Fit all nodes in the window (F)" />
             </ui:VisualElement>
-            <ui:Button name="reload" text="Reload" class="tool" tooltip="Reload stat definitions from the selected source." />
+            <ui:Button name="reload" class="tool icon-only" tooltip="Reload stat definitions from the selected source." />
             <ui:Button name="language" class="tool" />
         </ui:VisualElement>
         <ui:VisualElement name="simulation-notice" class="row">

@@ -134,7 +134,7 @@ internal abstract class GraphPreview(GraphRegistry registry)
     internal abstract double GetBase(StatKey key);
     internal abstract void SetBase(StatKey key, double value);
     internal abstract IFormattable? GetAmount(GraphRule rule);
-    internal abstract string Breakdown(StatKey key, StatTextLabels labels, out bool formulaOnly);
+    internal abstract string Expression(StatKey key, GraphFormula? formula, StatTextLabels labels);
     internal abstract (string Steps, string Result) Example();
 }
 
@@ -146,11 +146,64 @@ internal sealed class GraphPreview<TValue>(GraphRegistry registry, StatCollectio
     internal override void SetBase(StatKey key, double value) => values.SetBase(key, GraphRegistry<TValue>.Number(value));
     internal override IFormattable? GetAmount(GraphRule rule) =>
         values.Registry.Scalings[rule.Index].GetAmount(values.Get(rule.Source));
-    internal override string Breakdown(StatKey key, StatTextLabels labels, out bool formulaOnly)
+    // Use the evaluated contributions so the web and Unity views display the same arithmetic.
+    internal override string Expression(StatKey key, GraphFormula? formula, StatTextLabels labels)
     {
         StatBreakdown<TValue> detail = values.GetBreakdown(key);
-        formulaOnly = detail.Contributions.Count == 0 && detail.BaseValue == TValue.Zero && detail.FormulaValue == detail.FinalValue;
-        return StatText.FormatBreakdown(detail, " · ", labels);
+        string sum = detail.BaseValue.ToString()!;
+        if (formula != null)
+        {
+            string arguments = string.Join(", ", formula.Inputs.Select(k =>
+                labels.ShouldUseStatIds ? $"{Registry.GetDef(k).Id}={values.Get(k)}" : values.Get(k).ToString()));
+            string call = $"{formula.Name}({arguments})";
+            sum = detail.BaseValue == TValue.Zero ? call : $"{sum} + {call}";
+        }
+
+        string percent = "";
+        string product = "";
+        string stages = "";
+        foreach (StatContribution term in detail.Contributions.OrderBy(term => term.Op))
+        {
+            string amount = StatText.FormatAmount(term.Op, term.Amount, labels);
+            string source = labels.ShouldUseStatIds ? $"[{term.Source}]" : "";
+            switch (term.Op)
+            {
+                case EStatOperation.Flat:
+                    sum += SignedTerm(amount) + source;
+                    break;
+                case EStatOperation.Percent:
+                    percent += SignedTerm(amount) + source;
+                    break;
+                case EStatOperation.Multiply:
+                    product += $" × {amount[1..]}{source}";
+                    break;
+                default:
+                    stages += $" → {amount}{source}";
+                    break;
+            }
+        }
+
+        if (percent.Length > 0 || product.Length > 0)
+        {
+            sum = $"({sum})";
+        }
+        if (percent.Length > 0)
+        {
+            sum += $" × (1{percent})";
+            if (product.Length > 0 && Registry.IsInteger)
+            {
+                sum += $" → {detail.AfterPercent}";
+            }
+        }
+        if (detail.IsClamped)
+        {
+            stages += $" → {labels.Clamped}";
+        }
+        return $"{sum}{product}{stages} → {detail.FinalValue}";
+
+        static string SignedTerm(string amount) => amount.StartsWith("-", StringComparison.Ordinal)
+            ? " − " + amount[1..] : " + " + amount.TrimStart('+');
     }
+
     internal override (string Steps, string Result) Example() => StatGraphText.Current.FormatExample(values);
 }

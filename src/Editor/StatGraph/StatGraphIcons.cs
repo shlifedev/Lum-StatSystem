@@ -45,6 +45,50 @@ internal static class StatGraphIcons
                 Line(9, 7, 12, 9);
                 Line(12, 9, 16, 3);
                 break;
+            case "original":
+                pen.BeginPath();
+                pen.MoveTo(origin + new Vector2(1, 9));
+                pen.BezierCurveTo(origin + new Vector2(6, 1.5f), origin + new Vector2(12, 1.5f), origin + new Vector2(17, 9));
+                pen.BezierCurveTo(origin + new Vector2(12, 16.5f), origin + new Vector2(6, 16.5f), origin + new Vector2(1, 9));
+                pen.Stroke();
+                pen.BeginPath();
+                pen.Arc(origin + new Vector2(9, 9), 2.5f, 0, 360);
+                pen.Stroke();
+                break;
+            case "simulation":
+                Line(6, 2, 12, 2);
+                Line(7, 2, 7, 7);
+                Line(11, 2, 11, 7);
+                Line(7, 7, 2, 16);
+                Line(11, 7, 16, 16);
+                Line(2, 16, 16, 16);
+                Line(5, 11, 13, 11);
+                break;
+            case "reset":
+                Line(6, 2, 2, 6);
+                Line(2, 6, 6, 10);
+                Line(2, 6, 11, 6);
+                pen.BeginPath();
+                pen.Arc(origin + new Vector2(11, 11), 5, -90, 90);
+                pen.Stroke();
+                Line(11, 16, 6, 16);
+                break;
+            case "fit":
+                for (int i = 0; i < 4; i++)
+                {
+                    int x = i % 2 == 0 ? 2 : 16;
+                    int y = i < 2 ? 2 : 16;
+                    Line(x, y, x == 2 ? 7 : 11, y);
+                    Line(x, y, x, y == 2 ? 7 : 11);
+                }
+                break;
+            case "reload":
+                pen.BeginPath();
+                pen.Arc(origin + new Vector2(9, 9), 6.3f, 18, 342);
+                pen.Stroke();
+                Line(15, 2, 15, 7);
+                Line(15, 7, 10, 7);
+                break;
             case "order":
                 for (int i = 0; i < 3; i++)
                 {

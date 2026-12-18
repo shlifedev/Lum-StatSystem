@@ -165,8 +165,7 @@
 .graph .segment .tool:hover { background-color: var(--unity-colors-button-background-hover); }
 .graph .segment .tool.selected { background-color: var(--unity-colors-button-background-pressed); color: white; }
 .graph #view, .graph #mode { background-color: var(--unity-colors-window-secondary-background); border-radius: 3px; padding: 2px; }
-.graph #view .tool { margin: 0; height: 22px; background-color: transparent; }
-.graph #mode .tool { margin: 0; min-width: 68px; height: 22px; padding: 0 7px; background-color: transparent; }
+.graph #view .tool, .graph #mode .tool { margin: 0; height: 22px; background-color: transparent; }
 .graph #view .tool:hover, .graph #mode .tool:hover { background-color: var(--unity-colors-button-background-hover); }
 .graph #view .tool.selected, .graph #mode .tool.selected { background-color: var(--unity-colors-button-background); -unity-font-style: bold; }
 .graph #relations { margin: 0 6px 7px 6px; }
@@ -246,7 +245,6 @@
 .graph.analyzing #analysis-view { display: flex; }
 .graph #node-tools { flex-shrink: 0; }
 .graph.compact .bar .tool { font-size: 11px; padding: 0 3px; }
-.graph.compact #mode .tool { min-width: 0; padding: 0 4px; }
 .graph.compact .bar .icon-only, .graph.compact #formula-ids { width: 25px; }
 .graph.compact #zoom { width: 36px; }
 .graph.compact .bar .segment { margin: 0 1px; }

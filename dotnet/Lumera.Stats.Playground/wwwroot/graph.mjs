@@ -107,17 +107,7 @@ function translate() {
   $('source').title = t.SourceTooltip;
   $('source').setAttribute('aria-label', t.SourceTooltip);
   $('search').setAttribute('aria-label', t.StatsButton);
-  for (const id of [
-    'original',
-    'simulation',
-    'reset',
-    'reload',
-    'fit',
-    'overview',
-    'groups',
-    'curve',
-    'gain',
-  ]) {
+  for (const id of ['overview', 'groups', 'curve', 'gain']) {
     const name = id[0].toUpperCase() + id.slice(1);
     $(id).textContent = t[name + 'Button'] || t[name];
     $(id).title = t[name + 'Tooltip'] || t[name + 'Hint'] || $(id).textContent;
@@ -129,6 +119,15 @@ function translate() {
   );
   icon($('analysis'), 'M2 2v14h14 M5 12l4-5 3 2 4-6', t.Analysis + ' (G)');
   icon($('list'), 'M1.5 2.5h15v13h-15z M6.5 3v12 M4 5v8', t.StatsTooltip);
+  icon($('original'), 'M1 9Q9 -2 17 9Q9 20 1 9Z M11.5 9a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0', t.OriginalButton);
+  $('original').title += '\n' + t.OriginalTooltip;
+  icon($('simulation'), 'M6 2h6 M7 2v5l-5 9h14l-5-9V2 M5 11h8', t.SimulationButton);
+  $('simulation').title += '\n' + t.SimulationTooltip;
+  icon($('reset'), 'M6 2L2 6l4 4 M2 6h9a5 5 0 0 1 0 10H6', t.ResetTitle);
+  icon($('fit'), 'M2 7V2h5 M11 2h5v5 M16 11v5h-5 M7 16H2v-5', t.FitButton);
+  $('fit').title += '\n' + t.FitTooltip;
+  icon($('reload'), 'M15 7a6.3 6.3 0 1 0 0 4 M15 2v5h-5', t.ReloadButton);
+  $('reload').title += '\n' + t.ReloadTooltip;
   icon($('order'), 'M2 4h7 M2 9h5 M2 14h3 M13 2v13m-3-3 3 3 3-3', t.OrderTooltip);
   icon($('arrange'), 'M2 2h5v5H2z M11 2h5v5h-5z M2 11h5v5H2z M11 11h5v5h-5z', t.ArrangeButton);
   $('ids').title = t.FormulaIdsTooltip;
@@ -343,7 +342,9 @@ function formula(n, parent) {
   const text = (s) => parent.append(document.createTextNode(s));
   const label = (e) => (ids ? e.From : nodes.get(e.From).name);
   const percent = n.inputs.filter((e) => e.Op === 1);
-  text((percent.length ? '(' : '') + t.Base);
+  const multiply = n.inputs.filter((e) => e.Op === 2);
+  const grouped = percent.length || multiply.length;
+  text((grouped ? '(' : '') + t.Base);
   if (n.Formula)
     text(
       ' + ' +
@@ -357,20 +358,26 @@ function formula(n, parent) {
     );
   function term(e) {
     const s = g.Integer && e.Per === 1 ? label(e) : 'trunc(' + label(e) + ' ÷ ' + e.Per + ')';
-    text(e.Op > 1 ? ' · ' : e.Amount < 0 ? ' − ' : ' + ');
+    text(e.Op > 2 ? ' → ' : e.Amount < 0 ? ' − ' : ' + ');
     const part =
-      e.Op > 1
+      e.Op > 2
         ? labels.Ops[e.Op] + '(' + s + ' × ' + e.Amount + ')'
-        : s + ' × ' + Math.abs(e.Amount) + (e.Op === 1 ? '%' : '');
+        : s + ' × ' + Math.abs(e.Amount) + (e.Op === 1 || e.Op === 2 ? '%' : '');
     el('span', parent, '', part).style.color = nodes.get(e.From).tint;
   }
   n.inputs.filter((e) => e.Op === 0).forEach(term);
+  if (grouped) text(')');
   if (percent.length) {
-    text(') × (1');
+    text(' × (1');
     percent.forEach(term);
     text(')');
   }
-  n.inputs.filter((e) => e.Op > 1).forEach(term);
+  for (const edge of multiply) {
+    text(' × (1');
+    term(edge);
+    text(')');
+  }
+  n.inputs.filter((e) => e.Op > 2).forEach(term);
 }
 function makeNode(n) {
   const derived = !!n.inputs.length,

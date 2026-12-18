@@ -85,15 +85,7 @@ public static partial class StatGraph
             {
                 input = values.GetBase(key);
                 value = values.Get(key);
-                expression = values.Breakdown(key, labels, out bool formulaOnly);
-                if (formula != null)
-                {
-                    string arguments = string.Join(", ", formula.Inputs.Select(k =>
-                        ids ? $"{_session.Id(k)}={values.Get(k)}" : values.Get(k).ToString()));
-                    string call = $"{formula.Name}({arguments})";
-                    expression = formulaOnly
-                        ? $"{call} → {value}" : $"{call} · {expression}";
-                }
+                expression = values.Expression(key, formula, labels);
             }
             return new Node(def, key.Index, input, value, _session.Positions.ContainsKey(id),
                 _session.IsTemporary(id), _session.GetDistance(id), formula?.Name ?? "", expression);

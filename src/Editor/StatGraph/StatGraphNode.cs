@@ -180,19 +180,13 @@ internal sealed class StatGraphNode : VisualElement
         if (_session.IsSimulating)
         {
             StatTextLabels labels = text.BreakdownLabels with { ShouldUseStatIds = _session.ShouldUseStatIds };
-            expression = preview.Breakdown(_key, labels, out bool formulaOnly);
+            expression = preview.Expression(_key, Calculation, labels);
             if (Calculation != null)
             {
                 for (int i = 0; i < Calculation.Inputs.Count; i++)
                 {
                     _contributions[_rules.Length + i].text = preview.Get(Calculation.Inputs[i]).ToString();
                 }
-                string values = string.Join(", ", Calculation.Inputs.Select(key =>
-                    _session.ShouldUseStatIds ? $"{_session.Id(key)}={preview.Get(key)}" : preview.Get(key).ToString()));
-                string call = $"{Calculation.Name}({values})";
-                expression = formulaOnly
-                    ? $"{call} → {preview.Get(_key)}"
-                    : $"{call} · {expression}";
             }
             for (int i = 0; i < _rules.Length; i++)
             {
@@ -215,6 +209,7 @@ internal sealed class StatGraphNode : VisualElement
                 sum += $" + {Calculation.Name}({names})";
             }
             string percent = "";
+            string product = "";
             string extra = "";
             foreach (GraphRule rule in _rules)
             {
@@ -231,13 +226,22 @@ internal sealed class StatGraphNode : VisualElement
                 {
                     sum += sign + Paint(term, ColorFor(from.Id));
                 }
+                else if (rule.Op == EStatOperation.Multiply)
+                {
+                    product += " × (1" + sign + Paint(term + "%", ColorFor(from.Id)) + ")";
+                }
                 else
                 {
-                    extra += " · " + Paint($"{text.OperationName(rule.Op)}({unit} × {rule.Amount})", ColorFor(from.Id));
+                    extra += " → " + Paint($"{text.OperationName(rule.Op)}({unit} × {rule.Amount})", ColorFor(from.Id));
                 }
             }
 
-            expression = (percent.Length == 0 ? sum : $"({sum}) × (1{percent})") + extra;
+            expression = percent.Length == 0 && product.Length == 0 ? sum : $"({sum})";
+            if (percent.Length > 0)
+            {
+                expression += $" × (1{percent})";
+            }
+            expression += product + extra;
         }
 
         Formula.text = expression;

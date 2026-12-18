@@ -12,7 +12,7 @@ Stat Graph is a Unity Editor window that draws a `StatRegistry<TValue>` as a nod
 *Illustration of the window with the built-in sample.*
 
 1. Pick which registry to display from the source dropdown at the top left.
-2. Switch between **Original** (read-only view of your source) and **Simulation** (editable base values and temporary stats or links).
+2. Select the eye for **Original** (read-only) or the flask for **Simulation** (editable base values and temporary stats or links).
 3. Enter a base value directly or click −/+ to update every dependent stat right away.
 4. Each link label shows the scaling rule (`+2 per 3` means `amount` +2 per `per` 3).
 5. The formula above a node shows how it reached its current value.
@@ -38,7 +38,7 @@ Remove the symbol to exclude the window from your project again.
 ## Try it
 
 1. Pick **Sample · Power System** in the source dropdown.
-2. Click **Simulation**.
+2. Click the flask to open **Simulation**.
 3. Change **Cells** from 4 to 5 and press Enter.
 
 **Power** goes from 108 to 120, and **Range** goes from 72 to 80.
